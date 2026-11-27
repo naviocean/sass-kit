@@ -5,7 +5,7 @@ description: >-
   Activates Adaptive Socratic Sizing (S/M/L), routes to 13 lazy workflow playbooks
   (plan, build, review, ship, hotfix, meeting, design, test, security, swarm,
   automate-me, reflect, correct), enforces Role-Locked Parallel Dispatch across
-  the 5 Core Role Agents + 8 Pure Domain Skill Plugins, and loads personal-mode overlays.
+  the 5 Core Role Agents + 9 Pure Domain Skill Plugins, and loads personal-mode overlays.
 ---
 
 # SaaS Kit v3.0 — Autonomous Orchestration Mode (`/saas-mode`)

@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "marketplace": {
     "name": "saas-kit",
     "repo": "naviocean/sass-kit",
@@ -288,6 +288,24 @@
         "docs/exports/",
         "templates/",
         "manuscripts/"
+      ]
+    },
+    "go-backend": {
+      "pluginId": "saas-kit-go-backend",
+      "name": "Go Backend & Microservices Squad",
+      "description": "Pure Domain Skill Plugin for idiomatic Go backend services, net/http/Chi/Gin/Fiber APIs, goroutine/context concurrency, gRPC/Protobuf, pgx/sqlc/GORM databases, table-driven testing, and slog observability.",
+      "defaultEnabled": false,
+      "pureSkillPlugin": true,
+      "agents": [],
+      "routerSkills": [
+        "golang-expert"
+      ],
+      "domainPaths": [
+        "apps/go-api/",
+        "cmd/",
+        "internal/",
+        "pkg/",
+        "proto/"
       ]
     }
   }

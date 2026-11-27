@@ -174,11 +174,14 @@ function evaluateDomainOwnership(rootDir) {
     );
   }
 
+  const rosterPath = join(rootDir, '.agent-core', 'roster.json');
+  const roster = existsSync(rosterPath) ? JSON.parse(readFileSync(rosterPath, 'utf-8')) : { squads: {} };
+  const expectedDomainCount = Object.entries(roster.squads || {}).filter(([k, s]) => k !== 'core' && s.pureSkillPlugin === true).length;
   const pluginsDir = join(rootDir, 'plugins');
   const domainPluginDirs = existsSync(pluginsDir)
     ? readdirSync(pluginsDir).filter((d) => d.startsWith('saas-kit-') && d !== 'saas-kit-core').sort()
     : [];
-  recordCheck(dim, domainPluginDirs.length === 8, `Expected 8 domain plugins, found ${domainPluginDirs.length}`);
+  recordCheck(dim, domainPluginDirs.length === expectedDomainCount, `Expected ${expectedDomainCount} domain plugins, found ${domainPluginDirs.length}`);
   for (const d of domainPluginDirs) {
     recordCheck(
       dim,
@@ -241,10 +244,13 @@ function evaluateMultiHarnessParity(rootDir) {
     `saas-kit-core lazy playbooks mismatch (expected ${expectedPlaybooks.length}, got ${actualPlaybooks.length})`
   );
 
+  const rosterPath = join(rootDir, '.agent-core', 'roster.json');
+  const roster = existsSync(rosterPath) ? JSON.parse(readFileSync(rosterPath, 'utf-8')) : { squads: {} };
+  const expectedTotalPlugins = Object.keys(roster.squads || {}).length;
   for (const rel of ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json']) {
     const full = join(rootDir, rel);
-    const ok = existsSync(full) && JSON.parse(readFileSync(full, 'utf-8')).plugins?.length === 9;
-    recordCheck(dim, ok, `Marketplace manifest ${rel} missing or does not list 9 plugins`);
+    const ok = existsSync(full) && JSON.parse(readFileSync(full, 'utf-8')).plugins?.length === expectedTotalPlugins;
+    recordCheck(dim, ok, `Marketplace manifest ${rel} missing or does not list ${expectedTotalPlugins} plugins`);
   }
 
   for (const rel of [

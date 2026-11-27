@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-python-ai",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pure Domain Skill Plugin for LangGraph, RAG, LLM evaluation, FastAPI microservices, and async Python workers.",
   "author": {
     "name": "naviocean",

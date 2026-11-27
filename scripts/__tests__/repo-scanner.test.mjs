@@ -171,3 +171,34 @@ test('repo-scanner: detects LaTeX manuscripts (.tex, .bib) and recommends docume
     fs.rmSync(texTmp, { recursive: true, force: true });
   }
 });
+
+test('repo-scanner: detects Go modules, frameworks, linters and recommends go-backend pack', () => {
+  const goTmp = createTempDir();
+  try {
+    fs.writeFileSync(
+      path.join(goTmp, 'go.mod'),
+      [
+        'module github.com/acme/go-api',
+        'go 1.24.0',
+        'require (',
+        '  github.com/go-chi/chi/v5 v5.1.0',
+        '  github.com/jackc/pgx/v5 v5.7.1',
+        '  google.golang.org/grpc v1.67.1',
+        ')',
+      ].join('\n'),
+    );
+    fs.writeFileSync(path.join(goTmp, '.golangci.yml'), 'linters:\n  enable:\n    - errcheck\n');
+    fs.writeFileSync(path.join(goTmp, 'sqlc.yaml'), 'version: "2"\n');
+    const scan = scanRepo(goTmp);
+    assert.ok(scan.languages.includes('Go'));
+    assert.ok(scan.packageManagers.includes('go'));
+    assert.ok(scan.frameworks.includes('Chi'));
+    assert.ok(scan.frameworks.includes('gRPC'));
+    assert.ok(scan.database.includes('pgx (PostgreSQL)'));
+    assert.ok(scan.database.includes('sqlc'));
+    assert.ok(scan.linters.includes('golangci-lint'));
+    assert.ok(scan.recommendedSkillPacks.includes('go-backend'));
+  } finally {
+    fs.rmSync(goTmp, { recursive: true, force: true });
+  }
+});

@@ -13,9 +13,9 @@ const CORE_DIR = join(ROOT, '.agent-core');
 const roster = JSON.parse(readFileSync(join(CORE_DIR, 'roster.json'), 'utf8'));
 const skillPacks = JSON.parse(readFileSync(join(CORE_DIR, 'skill-packs.json'), 'utf8'));
 
-test('roster.json v3.0 defines 9 squads (1 core + 8 pureSkillPlugin) and 5 Core Role Agents', () => {
-  assert.equal(roster.version, '3.0.0');
-  assert.equal(Object.keys(roster.squads).length, 9);
+test('roster.json v3.1 defines 10 squads (1 core + 9 pureSkillPlugin) and 5 Core Role Agents', () => {
+  assert.equal(roster.version, '3.1.0');
+  assert.equal(Object.keys(roster.squads).length, 10);
   assert.equal(Object.keys(roster.roles).length, 5);
   assert.deepEqual(
     Object.keys(roster.roles).sort(),

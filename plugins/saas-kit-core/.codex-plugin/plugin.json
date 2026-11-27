@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-core",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "2-mode orchestration brain (saas-help, saas-mode), 13 lazy playbooks, 5 Core Role Agents (tech-lead, implementer, implementer-pro, qa, security-auditor), multi-harness AgentShield hooks, and dynamic model presets.",
   "author": {
     "name": "naviocean",

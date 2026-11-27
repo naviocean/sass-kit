@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-web-frontend",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pure Domain Skill Plugin for Next.js, React, Tailwind CSS v4, Shadcn, design systems, and Stitch/Pencil workflows.",
   "author": {
     "name": "naviocean",

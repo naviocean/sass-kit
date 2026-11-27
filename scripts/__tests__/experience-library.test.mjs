@@ -41,6 +41,7 @@ test('loadValidDomains: loads all 9 skill-pack IDs from .agent-core/skill-packs.
     'nestjs-backend',
     'python-ai',
     'rust-systems',
+    'go-backend',
     'devops-infra',
     'mobile-native',
     'swift-macos',

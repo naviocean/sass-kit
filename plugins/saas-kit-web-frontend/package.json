@@ -1,6 +1,6 @@
 {
   "name": "@saas-kit/web-frontend",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "description": "Pure Domain Skill Plugin for Next.js, React, Tailwind CSS v4, Shadcn, design systems, and Stitch/Pencil workflows.",
   "license": "MIT",
@@ -9,6 +9,6 @@
     "url": "https://github.com/naviocean/sass-kit.git"
   },
   "peerDependencies": {
-    "@saas-kit/core": "^3.0.0"
+    "@saas-kit/core": "^3.1.0"
   }
 }

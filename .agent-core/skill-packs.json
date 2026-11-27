@@ -414,6 +414,44 @@
         "pptx",
         "xlsx"
       ]
+    },
+    "go-backend": {
+      "name": "Go Backend & Microservices Squad",
+      "description": "Idiomatic Go backend services, net/http/Chi/Gin/Fiber APIs, goroutines/errgroup concurrency, gRPC/Protobuf, pgx/sqlc/GORM, table-driven testing, and slog observability.",
+      "agents": [],
+      "default": false,
+      "routers": {
+        "golang-expert": [
+          "golang-backend-development",
+          "golang-code-style",
+          "golang-concurrency",
+          "golang-context",
+          "golang-database",
+          "golang-design-patterns",
+          "golang-error-handling",
+          "golang-grpc",
+          "golang-http-frameworks",
+          "golang-performance",
+          "golang-samber-slog",
+          "golang-security",
+          "golang-testing"
+        ]
+      },
+      "skills": [
+        "golang-backend-development",
+        "golang-code-style",
+        "golang-concurrency",
+        "golang-context",
+        "golang-database",
+        "golang-design-patterns",
+        "golang-error-handling",
+        "golang-grpc",
+        "golang-http-frameworks",
+        "golang-performance",
+        "golang-samber-slog",
+        "golang-security",
+        "golang-testing"
+      ]
     }
   }
 }

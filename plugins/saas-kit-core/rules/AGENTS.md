@@ -188,7 +188,7 @@ Every multi-agent delegation in `saas-kit` v3.0 MUST obey this rule without exce
   - **`implementer-pro`**: Principal Systems, AI & Deep Refactoring Worker (`pro`/`opus`, `enableSubagentTools: false`, `workspace: branch`) — used for Rust systems, AI/LangGraph pipelines, and complex cross-module refactors.
   - **`qa`**: Senior QA & Runtime Verification Engineer (`flash`/`sonnet`, `enableSubagentTools: false`, `workspace: branch`) — owns `tests/`, `e2e/`, `docs/verification/`.
   - **`security-auditor`**: Principal Security Auditor (`pro`/`sonnet`, `enableWriteTools: false`, `enableSubagentTools: false`, `workspace: inherit`) — read-only gatekeeper.
-- All 8 domain squads (`web-frontend`, `nestjs-backend`, `python-ai`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, `document-office`) are **Pure Domain Skill Plugins** loaded by the primary agent or by `implementer` / `implementer-pro`.
+- All 9 domain squads (`web-frontend`, `nestjs-backend`, `python-ai`, `go-backend`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, `document-office`) are **Pure Domain Skill Plugins** loaded by the primary agent or by `implementer` / `implementer-pro`.
 
 ## 2. Missing Squad Protocol (Router Skill Check — Halt, Do Not Improvise)
 

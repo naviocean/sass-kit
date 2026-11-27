@@ -45,6 +45,9 @@ These are **automatic review failures**. No exceptions, no "but it's a small cas
 | Python: `import *` | Pollutes namespace, breaks static analysis | Explicit imports only |
 | Rust: `.unwrap()` / `.expect()` in production | Panics crash process/webview | Return `Result<T, E>` and handle with `?` |
 | Rust: gratuitous `.clone()` | Hides bad ownership architecture, wastes memory | Pass references (`&str`, `&[T]`) |
+| Go: ignoring `error` returns (`_ = fn()`) | Silently hides I/O, DB, and network failures | Propagate with `fmt.Errorf("...: %w", err)` or handle explicitly |
+| Go: goroutines without `context.Context` exit | Goroutine leaks and hangs during shutdown | Pass `ctx context.Context`, use `errgroup.WithContext`, select on `<-ctx.Done()` |
+| Go: `panic()` in HTTP/gRPC/library paths | Crashes entire service instead of failing the request | Return typed `error` / gRPC status or wrap at transport middleware |
 | Symptom masking (swallowing errors or slapping null-checks at crash site) | Hides root cause; bug surfaces unpredictably elsewhere | Trace generator of invalid state; fix at origin (see `fix-root-causes`) |
 | Unparsed raw external data crossing boundary | Breaches boundary discipline; creates undefined bugs deep in core | Parse into typed domain models immediately at ingress (see `boundary-discipline`) |
 | Trivial diff comments & AI slop (`// set x to 5`, `// function to handle click`) | Pollutes codebase; clutters reader context | Diff-only check: strip comments restating obvious code. MUST preserve comments explaining non-obvious business invariants, security constraints, or hardware/platform workarounds |

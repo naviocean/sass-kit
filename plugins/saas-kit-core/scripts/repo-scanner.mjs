@@ -43,6 +43,9 @@ export function detectRecommendedPacks(scanResults = {}) {
   if (langs.includes('rust') || ['cargo'].includes(pkgMgr) || frameworks.some(f => ['axum', 'tokio', 'tauri'].includes(f))) {
     recommended.add('rust-systems');
   }
+  if (langs.includes('go') || pkgMgr === 'go' || frameworks.some(f => ['gin', 'fiber', 'chi', 'echo', 'grpc'].includes(f))) {
+    recommended.add('go-backend');
+  }
   if (frameworks.some(f => ['react native', 'react-native'].includes(f))) {
     recommended.add('mobile-native');
   }
@@ -294,10 +297,23 @@ export function scanRepo(projectDir = process.cwd()) {
   const goModPath = path.join(projectDir, 'go.mod');
   if (fs.existsSync(goModPath)) {
     result.languages.push('Go');
+    result.packageManagers.push('go');
+    if (!result.primaryPackageManager) result.primaryPackageManager = 'go';
     result.testRunners.push('go test');
     const goText = readText(goModPath);
     if (goText.includes('gin-gonic/gin')) result.frameworks.push('Gin');
     if (goText.includes('gofiber/fiber')) result.frameworks.push('Fiber');
+    if (goText.includes('go-chi/chi')) result.frameworks.push('Chi');
+    if (goText.includes('labstack/echo')) result.frameworks.push('Echo');
+    if (goText.includes('google.golang.org/grpc')) result.frameworks.push('gRPC');
+    if (goText.includes('jackc/pgx')) result.database.push('pgx (PostgreSQL)');
+    if (goText.includes('gorm.io/gorm')) result.database.push('GORM');
+    if (fs.existsSync(path.join(projectDir, 'sqlc.yaml')) || fs.existsSync(path.join(projectDir, 'sqlc.yml'))) {
+      result.database.push('sqlc');
+    }
+    if (fs.existsSync(path.join(projectDir, '.golangci.yml')) || fs.existsSync(path.join(projectDir, '.golangci.yaml'))) {
+      result.linters.push('golangci-lint');
+    }
   }
 
   // 7. Swift & Apple Ecosystem Detection (Package.swift, *.xcodeproj, *.xcworkspace)

@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-rust-systems",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pure Domain Skill Plugin for Tokio async runtime, Axum web services, memory safety, RTK TDD, and Tauri v2 desktop apps.",
   "author": {
     "name": "naviocean",

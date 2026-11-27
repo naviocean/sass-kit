@@ -1,0 +1,11 @@
+{
+  "name": "saas-kit-go-backend",
+  "version": "3.1.0",
+  "description": "Pure Domain Skill Plugin for idiomatic Go backend services, net/http/Chi/Gin/Fiber APIs, goroutine/context concurrency, gRPC/Protobuf, pgx/sqlc/GORM databases, table-driven testing, and slog observability.",
+  "author": {
+    "name": "naviocean",
+    "url": "https://github.com/naviocean"
+  },
+  "repository": "https://github.com/naviocean/sass-kit",
+  "license": "MIT"
+}

@@ -33,6 +33,7 @@
 | UI/UX, design tokens, `DESIGN.md`, Next.js, React, Shadcn, Tailwind, `apps/web/`, RTK Query | **implementer** (`flash`) | `designer-expert` / `frontend-expert` |
 | NestJS, Prisma, PostgreSQL, REST/GraphQL, JWT, `apps/api/`, DTO, migration | **implementer** (`flash`) | `nestjs-expert` |
 | Python API, FastAPI, SQLAlchemy, Alembic, Celery, Pydantic, async worker | **implementer** (`flash`) | `python-backend-expert` |
+| Go, Golang, Chi, Gin, Fiber, gRPC, Protobuf, `pgx`, `sqlc`, `go.mod`, `cmd/`, `internal/` | **implementer** (`flash`) | `golang-expert` |
 | React Native, Fabric, TurboModules, Reanimated, `apps/mobile/`, Fastlane, iOS/Android | **implementer** (`flash`) | `mobile-expert` |
 | Swift, SwiftUI, AppKit, macOS native app, menu bar, Sparkle, xcodebuild | **implementer** (`flash`) | `swift-macos-expert` |
 | PDF, DOCX, XLSX, PPTX, LaTeX, `.tex`, `.bib`, `openpyxl`, `pptxgenjs` | **implementer** (`flash`) | `document-specialist-expert` |
@@ -104,13 +105,14 @@ npm run configure:models -- --migrate --apply-opencode
 npm run build:plugins && npm run test:all
 ```
 
-## 9 Squad Plugins (5 Core Roles + 8 Pure Domain Skill Plugins)
+## 10 Squad Plugins (5 Core Roles + 9 Pure Domain Skill Plugins)
 
-`saas-kit-core` owns all **5 Core Role Agents** (`tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`), compiled from `.agent-core/templates/role-agent.template.md` + `.agent-core/roster.json`, plus `saas-help`, `saas-mode`, and 13 lazy playbooks. The 8 domain squads ship as **Pure Domain Skill + Rule + Script Plugins** (`0` agents/subagents), capping total eager skills at **14** (`<= 20`):
+`saas-kit-core` owns all **5 Core Role Agents** (`tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`), compiled from `.agent-core/templates/role-agent.template.md` + `.agent-core/roster.json`, plus `saas-help`, `saas-mode`, and 13 lazy playbooks. The 9 domain squads ship as **Pure Domain Skill + Rule + Script Plugins** (`0` agents/subagents), capping total eager skills at **15** (`<= 20`):
 - `saas-kit-core` (enabled by default): `tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`
 - `saas-kit-web-frontend` (`disabled: true`): `frontend-expert`, `designer-expert`
 - `saas-kit-nestjs-backend` (`disabled: true`): `nestjs-expert`
 - `saas-kit-python-ai` (`disabled: true`): `ai-engineer-expert`, `python-backend-expert`
+- `saas-kit-go-backend` (`disabled: true`): `golang-expert`
 - `saas-kit-rust-systems` (`disabled: true`): `rustacean-expert`
 - `saas-kit-mobile-native` (`disabled: true`): `mobile-expert`
 - `saas-kit-swift-macos` (`disabled: true`): `swift-macos-expert`
@@ -123,6 +125,7 @@ For human-facing documentation (installation, v3 migration, troubleshooting), se
 
 | Version | Date | Change |
 |---|---|---|
+| 3.1.0 | 2026-11-27 | Add 9th Pure Domain Skill Plugin `saas-kit-go-backend` (`golang-expert` Router Skill, 0 agents/subagents, 13 Go backend skills via `skills.sh` covering style, concurrency, context, gRPC, pgx/sqlc, HTTP frameworks, slog, testing, and security; `go.mod` detection in `repo-scanner.mjs`, 15 eager skills `<= 20`). |
 | 3.0.0 | 2026-11-27 | **Role-Based Core Agents + Pure Domain Skill Plugins + 4-Tier Hermetic A/B Eval**: Consolidated 14 legacy `.agent-core/agents/*.md` files (2,285 lines) into 5 thin auto-generated Core Role Agents (`tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`) inside `saas-kit-core` compiled from `.agent-core/templates/role-agent.template.md` + `roster.json` v3.0, and converted all 8 domain squads into Pure Domain Skill Plugins (`0` agents/subagents). Cut Turn-1 eager context by 49.6% (`11,196 → 5,639` tokens), compiled agent manifests by 64.3% (`28 → 10`), and preset mappings by 64.3% (`112 → 40`), with `compactAlwaysOnRules()` keeping `rules/AGENTS.md` under Antigravity's 24 KB limit (`9/9` `agy plugin validate` pass). Hardened `pre-tool-guard.mjs` (fail-closed `catch` + 2-tier Protected Paths), added `configure-models.mjs --migrate`, and built the 4-Tier Hermetic A/B Evaluation suite (`hermetic-runner.mjs`, `token-ledger.mjs`, zero-hint Tier 2A, 8-task Tier 2B). |
 | 2.0.0 | 2026-11-22 | **Plugin-First Multi-Harness Marketplace Cutover**: Migrated from monolithic CLI copy/symlink (`bin/cli.js`, `sync-kit.mjs`, `skill-pack-manager.mjs` removed) to 1 Marketplace Repo → 9 Squad Plugins (`plugins/saas-kit-*`) compiled from `.agent-core/` SSoT via `scripts/build-plugins.mjs` + `scripts/verify-plugins.mjs` for Claude Code, Antigravity, and OpenCode. Added 2-skill universal entrypoint (`saas-help`, `saas-mode`) with 13 lazy playbooks (`plan`, `build`, `review`, `ship`, `hotfix`, `meeting`, `design`, `test`, `security`, `swarm`, `automate-me`, `reflect`, `correct`), Router Skill + lazy `references/` architecture (reducing eager catalog from ~326 to 14 skills and compiled output to 8.6 MB (including 16 bundled helper script suites)), native Antigravity sandboxed `subagents/*.json` (DAG + read-only `security-auditor` + branch isolation), multi-harness `pre-tool-guard.mjs` (`--harness antigravity|claude` + OpenCode `index.mjs`), Roster-Locked Parallel Dispatch (`roster-guard.md`, `roster.json`), and external multi-preset model manager (`scripts/configure-models.mjs` → `~/.config/saas-kit/models.json`). |
 | 1.8.0 | 2026-11-10 | Add 14th specialized agent `document-specialist` (Office, PDF & LaTeX automation for `.pdf`, `.docx`, `.dotx`, `.xlsx`, `.xlsm`, `.pptx`, `.tex`/`.bib` in pure Python, Node.js & local TeX with zero LibreOffice dependency) and modular skill pack `document-office` (10 skills). Integrated cleaned `docx`, `xlsx`, `pptx`, `pdf` skills plus clean-room `latex-paper-writing` (IEEE/ACM/arXiv starter scaffolding, BibTeX guide, `compile.sh`/`check_latex_env.sh`, total 326 skills) with pure-Python `validate_formulas.py`, OOXML unpack/pack scripts, Office/PDF + LaTeX detection in `repo-scanner.mjs`, and safe missing-agent backfill in `sync-kit.mjs`. 106 unit tests + 165 verification checks pass. |

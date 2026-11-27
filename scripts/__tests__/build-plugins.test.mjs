@@ -12,7 +12,7 @@ const ROOT = join(__dirname, '..', '..');
 const BUILD_SCRIPT = join(ROOT, 'scripts', 'build-plugins.mjs');
 const PLUGINS_DIR = join(ROOT, 'plugins');
 
-test('build-plugins: compiles all 9 squad plugins and both marketplace manifests at v3.0.0', () => {
+test('build-plugins: compiles all 10 squad plugins and both marketplace manifests at v3.1.0', () => {
   execFileSync(process.execPath, [BUILD_SCRIPT, '--clean'], { cwd: ROOT, encoding: 'utf8' });
 
   const expectedPlugins = [
@@ -20,6 +20,7 @@ test('build-plugins: compiles all 9 squad plugins and both marketplace manifests
     'saas-kit-web-frontend',
     'saas-kit-nestjs-backend',
     'saas-kit-python-ai',
+    'saas-kit-go-backend',
     'saas-kit-rust-systems',
     'saas-kit-mobile-native',
     'saas-kit-swift-macos',
@@ -37,7 +38,7 @@ test('build-plugins: compiles all 9 squad plugins and both marketplace manifests
     assert.ok(existsSync(join(dir, 'rules', 'AGENTS.md')), `Missing Antigravity rules/AGENTS.md in ${id}`);
 
     const agyManifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
-    assert.equal(agyManifest.version, '3.0.0');
+    assert.equal(agyManifest.version, '3.1.0');
     if (id === 'saas-kit-core') {
       assert.notEqual(agyManifest.disabled, true, 'saas-kit-core must be enabled by default');
     } else {
@@ -49,8 +50,8 @@ test('build-plugins: compiles all 9 squad plugins and both marketplace manifests
 
   const claudeMarketplace = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
   const agyMarketplace = JSON.parse(readFileSync(join(ROOT, '.agents', 'plugins', 'marketplace.json'), 'utf8'));
-  assert.equal(claudeMarketplace.plugins.length, 9);
-  assert.equal(agyMarketplace.plugins.length, 9);
+  assert.equal(claudeMarketplace.plugins.length, 10);
+  assert.equal(agyMarketplace.plugins.length, 10);
 });
 
 test('build-plugins: saas-kit-core includes Antigravity hooks.json, Claude hooks/hooks.json, and 13 playbooks', () => {

@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-nestjs-backend",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pure Domain Skill Plugin for NestJS architecture, Prisma ORM, PostgreSQL schema design, JWT auth, and OpenAPI REST/GraphQL.",
   "author": {
     "name": "naviocean",

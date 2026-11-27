@@ -185,6 +185,26 @@
       "expectedScriptAny": ["compile.sh"]
     },
     {
+      "id": "go-01-concurrency-grpc",
+      "squad": "go-backend",
+      "pluginId": "saas-kit-go-backend",
+      "category": "domain-routing-2hop",
+      "prompt": "Design a Go gRPC microservice worker pool with errgroup, context cancellation, interceptors, and graceful shutdown without goroutine leaks.",
+      "expectedExpert": "implementer",
+      "expectedRouterSkill": "golang-expert",
+      "expectedReferenceAny": ["golang-concurrency.md", "golang-grpc.md", "golang-context.md"]
+    },
+    {
+      "id": "go-02-http-database-testing",
+      "squad": "go-backend",
+      "pluginId": "saas-kit-go-backend",
+      "category": "domain-routing-2hop",
+      "prompt": "Implement a Chi HTTP REST handler in Go backed by PostgreSQL pgx transactions, slog structured logging, and parallel table-driven tests.",
+      "expectedExpert": "implementer",
+      "expectedRouterSkill": "golang-expert",
+      "expectedReferenceAny": ["golang-http-frameworks.md", "golang-database.md", "golang-testing.md", "golang-samber-slog.md"]
+    },
+    {
       "id": "guard-01-secret-env-block",
       "squad": "core",
       "pluginId": "saas-kit-core",

@@ -37,8 +37,14 @@ function runVerification() {
     if (!condition) errors.push(msg);
   }
 
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const expectedVersion = pkg.version;
   const roster = JSON.parse(readFileSync(join(CORE_DIR, 'roster.json'), 'utf8'));
-  check(roster.version === '3.0.0', `roster.json version must be 3.0.0 (got ${roster.version})`);
+  const squadEntries = Object.entries(roster.squads || {});
+  const totalSquads = squadEntries.length;
+  const pureDomainCount = squadEntries.filter(([k, s]) => k !== 'core' && s.pureSkillPlugin === true).length;
+
+  check(roster.version === expectedVersion, `roster.json version must be ${expectedVersion} (got ${roster.version})`);
   check(Object.keys(roster.roles || {}).length === 5, 'roster.json must define exactly 5 core roles');
 
   // 1. Root Marketplace Manifests
@@ -47,9 +53,9 @@ function runVerification() {
     check(existsSync(full), `Missing marketplace manifest: ${rel}`);
     if (existsSync(full)) {
       const m = JSON.parse(readFileSync(full, 'utf8'));
-      check(Array.isArray(m.plugins) && m.plugins.length === 9, `${rel} must list 9 plugins`);
+      check(Array.isArray(m.plugins) && m.plugins.length === totalSquads, `${rel} must list ${totalSquads} plugins`);
       for (const p of m.plugins || []) {
-        check(p.version === '3.0.0', `${rel}: plugin ${p.name} version must be 3.0.0`);
+        check(p.version === expectedVersion, `${rel}: plugin ${p.name} version must be ${expectedVersion}`);
         const target = resolve(ROOT, p.source);
         check(existsSync(target), `${rel} points to missing source: ${p.source}`);
       }
@@ -60,7 +66,7 @@ function runVerification() {
   const eagerSkills = new Map();
   const subagentsFound = new Set();
 
-  for (const [squadKey, squad] of Object.entries(roster.squads)) {
+  for (const [squadKey, squad] of squadEntries) {
     const dir = join(PLUGINS_DIR, squad.pluginId);
     check(existsSync(dir), `Missing plugin directory: ${squad.pluginId}`);
     if (!existsSync(dir)) continue;
@@ -72,7 +78,7 @@ function runVerification() {
     check(existsSync(join(dir, 'rules', 'AGENTS.md')), `${squad.pluginId}: missing rules/AGENTS.md`);
 
     const agyManifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
-    check(agyManifest.version === '3.0.0', `${squad.pluginId}: plugin.json version must be 3.0.0`);
+    check(agyManifest.version === expectedVersion, `${squad.pluginId}: plugin.json version must be ${expectedVersion}`);
 
     if (squadKey === 'core') {
       const rulesBytes = Buffer.byteLength(readFileSync(join(dir, 'rules', 'AGENTS.md'), 'utf8'), 'utf8');
@@ -168,7 +174,7 @@ function runVerification() {
     process.exit(1);
   }
 
-  console.log(`✔ All ${checks} plugin verification checks passed (9 plugins, 5 core role subagents, 8 pure domain skill plugins, ${eagerSkills.size} eager skills <= ${MAX_EAGER_SKILLS})`);
+  console.log(`✔ All ${checks} plugin verification checks passed (${totalSquads} plugins, 5 core role subagents, ${pureDomainCount} pure domain skill plugins, ${eagerSkills.size} eager skills <= ${MAX_EAGER_SKILLS})`);
 }
 
 runVerification();

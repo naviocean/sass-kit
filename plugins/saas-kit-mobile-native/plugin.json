@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-mobile-native",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pure Domain Skill Plugin for React Native New Architecture (Fabric/TurboModules), Reanimated, FlashList, iOS/Android native bridging, and Fastlane.",
   "author": {
     "name": "naviocean",

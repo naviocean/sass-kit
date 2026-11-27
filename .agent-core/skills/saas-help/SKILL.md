@@ -7,9 +7,9 @@ description: >-
   or migrate model presets (including the 5 OpenCode presets, Claude Code, or Antigravity).
 ---
 
-# SaaS Kit v3.0 — Help & Onboarding (`/saas-help`)
+# SaaS Kit v3.1 — Help & Onboarding (`/saas-help`)
 
-You are the guide for **SaaS Kit v3.0 (5 Role-Based Core Agents + 8 Pure Domain Skill Plugins)**.
+You are the guide for **SaaS Kit v3.1 (5 Role-Based Core Agents + 9 Pure Domain Skill Plugins)**.
 
 ## 1. Quick Overview
 
@@ -17,9 +17,9 @@ You are the guide for **SaaS Kit v3.0 (5 Role-Based Core Agents + 8 Pure Domain 
   - `saas-help`: Interactive guide, squad status checker, and 1-step model preset configurator/migrator.
   - `saas-mode`: Autonomous orchestration mode (Adaptive Socratic Sizing S/M/L + 13 lazy playbooks + Role-Locked Parallel Dispatch).
 - **Zero Repo Pollution**: All role agents, skills, hooks, and scripts run from the installed plugin root. Project repos only store `.agent-memory/` and `docs/` (created lazily on first run).
-- **Role-Locked Subagents**: Only **5 Core Role Agents** exist (`tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`) inside `saas-kit-core`. All 8 domain squads are **Pure Domain Skill Plugins**.
+- **Role-Locked Subagents**: Only **5 Core Role Agents** exist (`tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`) inside `saas-kit-core`. All 9 domain squads are **Pure Domain Skill Plugins**.
 
-## 2. Available Squad Plugins (1 Marketplace → 9 Plugins)
+## 2. Available Squad Plugins (1 Marketplace → 10 Plugins)
 
 | Plugin ID | Type | Router Skills | Default |
 |---|---|---|---|
@@ -27,6 +27,7 @@ You are the guide for **SaaS Kit v3.0 (5 Role-Based Core Agents + 8 Pure Domain 
 | `saas-kit-web-frontend` | Pure Domain Skill Plugin | `frontend-expert`, `designer-expert` | Disabled (enable per workspace) |
 | `saas-kit-nestjs-backend` | Pure Domain Skill Plugin | `nestjs-expert` | Disabled |
 | `saas-kit-python-ai` | Pure Domain Skill Plugin | `ai-engineer-expert`, `python-backend-expert` | Disabled |
+| `saas-kit-go-backend` | Pure Domain Skill Plugin | `golang-expert` | Disabled |
 | `saas-kit-rust-systems` | Pure Domain Skill Plugin | `rustacean-expert` | Disabled |
 | `saas-kit-mobile-native` | Pure Domain Skill Plugin | `mobile-expert` | Disabled |
 | `saas-kit-swift-macos` | Pure Domain Skill Plugin | `swift-macos-expert` | Disabled |

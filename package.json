@@ -1,6 +1,6 @@
 {
   "name": "saas-kit",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Plugin-first multi-agent SaaS development team marketplace for Claude Code, Antigravity, and OpenCode.",
   "keywords": [
     "opencode",
@@ -12,6 +12,7 @@
     "saas",
     "nextjs",
     "nestjs",
+    "golang",
     "rust",
     "swift",
     "react-native"

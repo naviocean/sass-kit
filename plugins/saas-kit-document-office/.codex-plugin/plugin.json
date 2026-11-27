@@ -1,6 +1,6 @@
 {
   "name": "saas-kit-document-office",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pure Domain Skill Plugin for pure-Python/Node.js DOCX, XLSX, PPTX, PDF automation and local LaTeX/BibTeX compilation without LibreOffice.",
   "author": {
     "name": "naviocean",

@@ -1,15 +1,15 @@
-# SaaS Kit v3.0
+# SaaS Kit v3.1
 
-**Plugin-First Multi-Harness Marketplace** for **Claude Code**, **Antigravity**, and **OpenCode** — **5 Core Role Agents** paired with **8 Pure Domain Skill Plugins** across **9 modular Squad Plugins**, with zero target-repo pollution, **Role-Locked Parallel Dispatch**, and **≤ 20 eager skills** (`14` total) even when all 9 squads are enabled simultaneously.
+**Plugin-First Multi-Harness Marketplace** for **Claude Code**, **Antigravity**, and **OpenCode** — **5 Core Role Agents** paired with **9 Pure Domain Skill Plugins** across **10 modular Squad Plugins**, with zero target-repo pollution, **Role-Locked Parallel Dispatch**, and **≤ 20 eager skills** (`15` total) even when all 10 squads are enabled simultaneously.
 
 > Upgrading from v2.x? See [docs/MIGRATION-v3.md](docs/MIGRATION-v3.md).
 
 ---
 
-## Why v3.0 (Role-Based Core + Pure Skill Plugins)?
+## Why v3.1 (Role-Based Core + Pure Skill Plugins)?
 
 - **49.6% Less Turn-1 Eager Context (`11,196 → 5,639` tokens vs `v2.1.0`)**: Eliminates 14 redundant prose agent files (`2,285` lines) and compiles only **5 Core Role Agents** inside `saas-kit-core` from 1 SSoT template (`role-agent.template.md`) + `roster.json`.
-- **O(1) Pure Domain Skill Plugins**: The 8 domain squads (`web-frontend`, `nestjs-backend`, `python-ai`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, `document-office`) contain **0 agents / 0 subagents** and expose **Router Skills** backed by `780` lazy `references/*.md` guides and `233` helper script files.
+- **O(1) Pure Domain Skill Plugins**: The 9 domain squads (`web-frontend`, `nestjs-backend`, `python-ai`, `go-backend`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, `document-office`) contain **0 agents / 0 subagents** and expose **Router Skills** backed by lazy `references/*.md` guides and helper script files.
 - **Primary-Agent Friendly + Hard Runtime Isolation**: Normal tasks run directly in 1–2 main agents loading the domain Router Skill + lazy playbooks; parallel builds and audits dispatch isolated core role subagents (`tech-lead` DAG orchestrator, `implementer` / `implementer-pro` with `workspace: "branch"`, `qa`, and read-only `security-auditor` with `enableWriteTools: false`).
 - **2-Mode UX + 13 Lazy Playbooks**:
   - `saas-help`: Interactive guide, squad status checker, and 1-step model preset onboarding/migration.
@@ -33,7 +33,7 @@
 ```bash
 agy plugin install https://github.com/naviocean/sass-kit
 ```
-`saas-kit-core` is enabled by default; the 8 Pure Domain Skill Plugins ship with `"disabled": true` so you enable only the squads needed per workspace.
+`saas-kit-core` is enabled by default; the 9 Pure Domain Skill Plugins ship with `"disabled": true` so you enable only the squads needed per workspace.
 
 ### Codex
 ```bash
@@ -54,7 +54,7 @@ SAAS_KIT_PRESET=opencode-cc-hybrid opencode
 
 ---
 
-## 9 Squad Plugins Catalog
+## 10 Squad Plugins Catalog
 
 | Plugin ID | Type | Roles / Router Skills | Default |
 |---|---|---|---|
@@ -62,6 +62,7 @@ SAAS_KIT_PRESET=opencode-cc-hybrid opencode
 | `saas-kit-web-frontend` | Pure Domain Skill Plugin | `frontend-expert`, `designer-expert` | Disabled |
 | `saas-kit-nestjs-backend` | Pure Domain Skill Plugin | `nestjs-expert` | Disabled |
 | `saas-kit-python-ai` | Pure Domain Skill Plugin | `ai-engineer-expert`, `python-backend-expert` | Disabled |
+| `saas-kit-go-backend` | Pure Domain Skill Plugin | `golang-expert` | Disabled |
 | `saas-kit-rust-systems` | Pure Domain Skill Plugin | `rustacean-expert` | Disabled |
 | `saas-kit-mobile-native` | Pure Domain Skill Plugin | `mobile-expert` | Disabled |
 | `saas-kit-swift-macos` | Pure Domain Skill Plugin | `swift-macos-expert` | Disabled |
@@ -72,7 +73,7 @@ SAAS_KIT_PRESET=opencode-cc-hybrid opencode
 
 ## Maintainer Workflow & Benchmarks
 
-All authoring happens once inside `.agent-core/`. Compile, verify, and benchmark all 9 multi-harness plugins with:
+All authoring happens once inside `.agent-core/`. Compile, verify, and benchmark all 10 multi-harness plugins with:
 
 ```bash
 npm run build:plugins                            # Compiles .agent-core/ -> plugins/saas-kit-* + marketplace.json

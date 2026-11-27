@@ -572,10 +572,13 @@ function buildMarketplaceManifests(outRoot, roster) {
     source: `./plugins/${squad.pluginId}`,
   }));
 
+  const totalSquads = pluginsList.length;
+  const pureDomainCount = Object.entries(roster.squads).filter(([k, s]) => k !== 'core' && s.pureSkillPlugin === true).length;
+
   const manifest = {
     name: roster.marketplace.name,
     owner: roster.marketplace.owner,
-    description: 'Plugin-first multi-agent SaaS development team kit for Claude Code, Antigravity, and OpenCode — 5 Core Role Agents across 9 Squad Plugins (8 Pure Domain Skill Plugins).',
+    description: `Plugin-first multi-agent SaaS development team kit for Claude Code, Antigravity, and OpenCode — 5 Core Role Agents across ${totalSquads} Squad Plugins (${pureDomainCount} Pure Domain Skill Plugins).`,
     plugins: pluginsList,
   };
 
