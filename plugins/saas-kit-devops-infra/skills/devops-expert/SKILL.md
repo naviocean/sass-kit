@@ -1,13 +1,13 @@
 ---
 name: devops-expert
 description: >-
-  Router skill for DevOps & SRE Infrastructure Squad (devops). Senior DevOps & SRE Engineer for GitHub Actions, Docker, Kubernetes, Helm, Terraform, Prometheus, Grafana, and SLO tracking.
+  Router skill for DevOps & SRE Infrastructure Squad. Pure Domain Skill Plugin for GitHub Actions, Docker, Kubernetes, Helm, Terraform, Prometheus, Grafana, and SLO tracking.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # devops-expert
 
-Consolidated domain router for **DevOps & SRE Infrastructure Squad** (experts: `devops`).
+Consolidated domain router for **DevOps & SRE Infrastructure Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

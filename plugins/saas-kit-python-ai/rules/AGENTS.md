@@ -1,12 +1,12 @@
 # Python & AI Engineering Squad (saas-kit-python-ai)
 
-Prerequisite: `saas-kit-core` must be enabled.
+Pure Domain Skill Plugin — prerequisite: `saas-kit-core` must be enabled.
 
-## Registered Senior Experts
+## Router Skills
 
-- **`ai-engineer`** (Senior AI & LLM Agentic Systems Engineer): owns `apps/ai/`, `agents/`, `pipelines/`
-- **`python-backend`** (Senior Python FastAPI & Async Backend Engineer): owns `services/`, `workers/`, `apps/python-api/`
+- `skills/ai-engineer-expert/SKILL.md`, `skills/python-backend-expert/SKILL.md`
 
-## Domain Boundary
+## Domain Path Conventions
 
-Experts in this squad run with `enableSubagentTools: false` (DAG rule) and must only modify their declared owned paths.
+- Typical owned paths passed to `implementer` / `implementer-pro`: `apps/ai/`, `agents/`, `pipelines/`, `services/`, `workers/`, `apps/python-api/`
+- Executed directly by the primary agent or by core `implementer` / `implementer-pro` workers with Merge Scope Gate verification.

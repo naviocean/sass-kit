@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 
 /**
- * Multi-Harness Plugin Compiler (build-plugins.mjs)
+ * Multi-Harness Plugin Compiler (build-plugins.mjs) — v3.0
  *
  * Compiles Single Source of Truth (.agent-core/) into 9 modular Squad Plugins
  * under plugins/saas-kit-* + root Marketplace manifests for:
  *   - Claude Code (.claude-plugin/marketplace.json + .claude-plugin/plugin.json + hooks/hooks.json)
  *   - Antigravity (.agents/plugins/marketplace.json + plugin.json + root hooks.json + subagents/*.json)
  *   - OpenCode (package.json + index.mjs + agents/ + commands/ + skills/)
+ *
+ * v3.0 Architecture:
+ *   - saas-kit-core owns all 5 Role Agents compiled from .agent-core/templates/role-agent.template.md + roster.json
+ *   - The 8 domain squads compile as Pure Domain Skill + Rule + Script Plugins (0 agents/, 0 subagents/)
  *
  * Usage:
  *   node scripts/build-plugins.mjs [--clean] [--only <squad>] [--check]
@@ -59,21 +63,6 @@ function writeJson(filePath, data) {
 function writeText(filePath, content) {
   ensureDir(dirname(filePath));
   writeFileSync(filePath, content, 'utf8');
-}
-
-function parseFrontmatter(md) {
-  const match = md.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
-  if (!match) return { meta: {}, body: md };
-  const meta = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const idx = line.indexOf(':');
-    if (idx > 0) {
-      const key = line.slice(0, idx).trim();
-      const val = line.slice(idx + 1).trim();
-      meta[key] = val;
-    }
-  }
-  return { meta, body: match[2].trim() };
 }
 
 function extractSkillDescription(skillMdPath) {
@@ -165,16 +154,20 @@ function buildRouterSkill({ pluginDir, routerSkillName, squadName, squadDescript
     ? `\n> **Shared Python Core**: For \`async-python-patterns\`, \`python-type-safety\`, \`python-testing-patterns\`, \`python-error-handling\`, \`python-observability\`, \`python-resilience\`, and \`python-code-style\`, also read \`../python-backend-expert/SKILL.md\` in this same \`saas-kit-python-ai\` plugin.\n`
     : '';
 
+  const roleScopeLabel = expertNames.length > 0
+    ? ` (core roles: ${expertNames.map((e) => `\`${e}\``).join(', ')})`
+    : ' (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`)';
+
   const skillMd = `---
 name: ${routerSkillName}
 description: >-
-  Router skill for ${squadName} (${expertNames.join(', ')}). ${squadDescription}
+  Router skill for ${squadName}. ${squadDescription}
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # ${routerSkillName}
 
-Consolidated domain router for **${squadName}** (experts: ${expertNames.map((e) => `\`${e}\``).join(', ')}).
+Consolidated domain router for **${squadName}**${roleScopeLabel}.
 ${extraNote}
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 
@@ -208,6 +201,38 @@ function splitSquadSkillsForRouters(squadKey, routerSkills, packCfg) {
   }
 
   return new Map([[routerSkills[0], skillsList]]);
+}
+
+function renderRolePrompt(templateText, agentName, roleSpec) {
+  const routerProtocol = roleSpec.routerSkill === 'dynamic'
+    ? [
+        'Before implementing or editing any file:',
+        '1. Read the assigned domain Router Skill `skills/<domain>-expert/SKILL.md` (plus `skills/core-engineering/SKILL.md` in `saas-kit-core` for shared standards).',
+        '2. Open and follow EVERY matching guide in `references/*.md` (and use bundled helper scripts in `scripts/` when listed).',
+        '3. Do NOT fall back to generic boilerplate when a domain reference guide exists.',
+      ].join('\n')
+    : [
+        'Before implementing, reviewing, or answering tasks:',
+        `1. Read \`skills/${roleSpec.routerSkill}/SKILL.md\` in \`saas-kit-core\`.`,
+        `2. Open and follow EVERY matching guide in \`skills/${roleSpec.routerSkill}/references/*.md\` (and use bundled helper scripts in \`skills/${roleSpec.routerSkill}/scripts/\` when listed).`,
+        '3. Do NOT fall back to generic boilerplate when a domain reference guide exists.',
+      ].join('\n');
+
+  const sandboxRules = [
+    `- **Write Access**: \`enableWriteTools: ${roleSpec.sandbox.enableWriteTools}\`${roleSpec.sandbox.enableWriteTools ? '' : ' (READ-ONLY — never edit or write files)'}`,
+    `- **DAG Enforcement**: \`enableSubagentTools: ${roleSpec.sandbox.enableSubagentTools}\`${roleSpec.sandbox.enableSubagentTools ? ' (only orchestrator may spawn subagents)' : ' (workers MUST NOT spawn nested subagents)'}`,
+    `- **Workspace Isolation**: \`${roleSpec.sandbox.workspace}\``,
+    `- **Scope Boundary**: ${roleSpec.ownedPaths.length > 0 ? `Owned paths: ${roleSpec.ownedPaths.map((p) => `\`${p}\``).join(', ')}` : 'Only touch files explicitly assigned in task `ownedPaths`; verified by `tech-lead` Merge Scope Gate before branch merge.'}`,
+  ].join('\n');
+
+  return templateText
+    .replaceAll('{{NAME}}', agentName)
+    .replaceAll('{{ROLE}}', roleSpec.role)
+    .replaceAll('{{DESCRIPTION}}', roleSpec.description)
+    .replaceAll('{{ROUTER_PROTOCOL}}', routerProtocol)
+    .replaceAll('{{SANDBOX_RULES}}', sandboxRules)
+    .replaceAll('{{OUTPUT_CONTRACT}}', roleSpec.outputContract)
+    .trim();
 }
 
 function buildMcpConfigs(pluginDir) {
@@ -258,11 +283,11 @@ function buildCoreExtras(pluginDir, roster) {
   ensureDir(join(pluginDir, 'commands'));
   writeText(
     join(pluginDir, 'commands', 'saas-help.md'),
-    '# /saas-help\n\nActivate the `saas-help` skill (`skills/saas-help/SKILL.md`) to guide the user through SaaS Kit v2.0, installed squads, and model preset onboarding.\n',
+    '# /saas-help\n\nActivate the `saas-help` skill (`skills/saas-help/SKILL.md`) to guide the user through SaaS Kit v3.0, installed pure domain skill squads, and model preset onboarding.\n',
   );
   writeText(
     join(pluginDir, 'commands', 'saas-mode.md'),
-    '# /saas-mode\n\nActivate the `saas-mode` skill (`skills/saas-mode/SKILL.md`) to orchestrate the user request with Adaptive Socratic Sizing, Roster-Locked Parallel Dispatch, and lazy playbooks.\n',
+    '# /saas-mode\n\nActivate the `saas-mode` skill (`skills/saas-mode/SKILL.md`) to orchestrate the user request with Adaptive Socratic Sizing, 5 Core Role Agents, Pure Domain Skill Plugins, and lazy playbooks.\n',
   );
   for (const pb of PLAYBOOKS) {
     const cmdName = pb === 'swarm' ? 'saas-swarm' : pb;
@@ -278,7 +303,6 @@ function buildCoreExtras(pluginDir, roster) {
   copyFileSync(join(CORE_DIR, 'hooks', 'pre-tool-guard.mjs'), guardDest);
   chmodSync(guardDest, 0o755);
 
-  // Antigravity native root hooks.json
   writeJson(join(pluginDir, 'hooks.json'), {
     'agentshield-pre-tool-guard': {
       PreToolUse: [
@@ -296,7 +320,6 @@ function buildCoreExtras(pluginDir, roster) {
     },
   });
 
-  // Claude Code hooks/hooks.json
   writeJson(join(pluginDir, 'hooks', 'hooks.json'), {
     hooks: {
       PreToolUse: [
@@ -381,11 +404,42 @@ export default SaasKitCorePlugin;
   );
 }
 
-function buildSquadPlugin({ outPluginsDir, squadKey, squad, roster, skillPacks }) {
+function compactAlwaysOnRules(ruleParts) {
+  let promptDefenseBlock = '';
+  const cleanedParts = [];
+
+  for (const raw of ruleParts) {
+    const match = raw.match(/## Prompt Defense Baseline \(OWASP LLM01–LLM10\)[\s\S]*$/m);
+    if (match && !promptDefenseBlock) {
+      promptDefenseBlock = match[0].trim();
+    }
+    let body = raw.replace(/\r?\n*## Prompt Defense Baseline \(OWASP LLM01–LLM10\)[\s\S]*$/m, '').trim();
+    // Strip multi-line fenced code blocks (>= 4 lines) so always-on AGENTS.md stays under Antigravity's 24KB limit
+    body = body.replace(/```[^\n]*\r?\n(?:[^\n]*\r?\n){3,}?```/g, '> _(See `skills/core-engineering/references/` for full code examples.)_');
+    body = body.replace(/\n{3,}/g, '\n\n');
+    cleanedParts.push(body);
+  }
+
+  let combined = cleanedParts.join('\n\n---\n\n');
+  if (promptDefenseBlock) {
+    combined += `\n\n---\n\n${promptDefenseBlock}`;
+  }
+  combined += '\n';
+
+  if (Buffer.byteLength(combined, 'utf8') > 23500) {
+    combined = combined
+      .replace(/```[\s\S]*?```/g, '> _(See `skills/core-engineering/references/` for example.)_')
+      .replace(/\n{3,}/g, '\n\n');
+  }
+
+  return combined;
+}
+
+function buildSquadPlugin({ outPluginsDir, squadKey, squad, roster, skillPacks, roleTemplate }) {
   const pluginDir = join(outPluginsDir, squad.pluginId);
   ensureDir(pluginDir);
 
-  const version = roster.version || '2.0.0';
+  const version = roster.version || '3.0.0';
   const owner = roster.marketplace.owner;
   const repoUrl = `https://github.com/${roster.marketplace.repo}`;
 
@@ -438,64 +492,54 @@ function buildSquadPlugin({ outPluginsDir, squadKey, squad, roster, skillPacks }
       if (!ruleFile.endsWith('.md')) continue;
       ruleParts.push(readFileSync(join(CORE_DIR, 'rules', ruleFile), 'utf8').trim());
     }
-    writeText(join(pluginDir, 'rules', 'AGENTS.md'), ruleParts.join('\n\n---\n\n') + '\n');
+    writeText(join(pluginDir, 'rules', 'AGENTS.md'), compactAlwaysOnRules(ruleParts));
   } else {
-    const expertsSummary = squad.agents
-      .map((a) => {
-        const exp = roster.experts[a];
-        return `- **\`${a}\`** (${exp.role}): owns ${exp.ownedPaths.map((p) => `\`${p}\``).join(', ') || 'domain-scoped files'}`;
-      })
-      .join('\n');
+    const routersSummary = squad.routerSkills.map((r) => `\`skills/${r}/SKILL.md\``).join(', ');
+    const domainPathsSummary = (squad.domainPaths || []).map((p) => `\`${p}\``).join(', ') || 'domain-scoped files';
     writeText(
       join(pluginDir, 'rules', 'AGENTS.md'),
-      `# ${squad.name} (${squad.pluginId})\n\nPrerequisite: \`saas-kit-core\` must be enabled.\n\n## Registered Senior Experts\n\n${expertsSummary}\n\n## Domain Boundary\n\nExperts in this squad run with \`enableSubagentTools: false\` (DAG rule) and must only modify their declared owned paths.\n`,
+      `# ${squad.name} (${squad.pluginId})\n\nPure Domain Skill Plugin — prerequisite: \`saas-kit-core\` must be enabled.\n\n## Router Skills\n\n- ${routersSummary}\n\n## Domain Path Conventions\n\n- Typical owned paths passed to \`implementer\` / \`implementer-pro\`: ${domainPathsSummary}\n- Executed directly by the primary agent or by core \`implementer\` / \`implementer-pro\` workers with Merge Scope Gate verification.\n`,
     );
   }
 
-  // 5. Agents (Markdown for Claude Code/OpenCode) + Native Sandboxed Subagents (JSON for Antigravity)
-  ensureDir(join(pluginDir, 'agents'));
-  ensureDir(join(pluginDir, 'subagents'));
-  for (const agentName of squad.agents) {
-    const expert = roster.experts[agentName];
-    const srcAgentPath = join(CORE_DIR, 'agents', `${agentName}.md`);
-    const rawMd = readFileSync(srcAgentPath, 'utf8');
-    const { meta, body } = parseFrontmatter(rawMd);
+  // 5. Role Agents ONLY for saas-kit-core (0 agents/subagents for pure domain skill plugins)
+  if (!squad.pureSkillPlugin && Array.isArray(squad.agents) && squad.agents.length > 0) {
+    ensureDir(join(pluginDir, 'agents'));
+    ensureDir(join(pluginDir, 'subagents'));
+    for (const agentName of squad.agents) {
+      const roleSpec = roster.roles[agentName];
+      if (!roleSpec) {
+        throw new Error(`Missing role definition "${agentName}" in roster.json roles`);
+      }
+      const renderedBody = renderRolePrompt(roleTemplate, agentName, roleSpec);
+      const claudeTier = roleSpec.defaultModelTier?.claude || 'sonnet';
+      const agyTier = roleSpec.defaultModelTier?.antigravity || 'flash';
 
-    const routerSkill = expert.routerSkill;
-    const routerProtocol = `## Mandatory Router Skill Protocol (2-Hop Anti-Laziness)
-
-Before implementing, reviewing, or answering domain-specific tasks:
-1. Read \`skills/${routerSkill}/SKILL.md\` in \`${squad.pluginId}\`.
-2. Open and follow EVERY matching guide in \`skills/${routerSkill}/references/*.md\` (and use bundled helper scripts in \`skills/${routerSkill}/scripts/\` when listed).
-3. Do NOT fall back to generic boilerplate when a domain reference guide exists.`;
-
-    const enrichedBody = `${routerProtocol}\n\n${body}`;
-
-    // Claude Code / OpenCode agent markdown (uses Claude default model tier cleanly)
-    const claudeModel = expert.defaultModelTier?.claude || 'sonnet';
-    const compiledMd = `---
+      const compiledMd = `---
 name: ${agentName}
-description: ${meta.description || expert.role}
-model: ${claudeModel}
+description: ${roleSpec.description}
+model: inherit
 ---
 
-${enrichedBody}
-`;
-    writeText(join(pluginDir, 'agents', `${agentName}.md`), compiledMd);
+> **Recommended Model Tier**: Antigravity \`${agyTier}\` | Claude Code \`${claudeTier}\` (configured via \`subagents/${agentName}.json\` or \`configure-models.mjs\`).
 
-    // Antigravity native sandboxed subagent JSON (pstack-antigravity contract)
-    const subagentJson = {
-      name: agentName,
-      role: expert.role,
-      description: meta.description || expert.role,
-      model: expert.defaultModelTier?.antigravity || 'flash',
-      workspace: expert.sandbox.workspace,
-      enableWriteTools: expert.sandbox.enableWriteTools,
-      enableSubagentTools: expert.sandbox.enableSubagentTools,
-      enableMCPTools: expert.sandbox.enableMCPTools,
-      systemPrompt: enrichedBody,
-    };
-    writeJson(join(pluginDir, 'subagents', `${agentName}.json`), subagentJson);
+${renderedBody}
+`;
+      writeText(join(pluginDir, 'agents', `${agentName}.md`), compiledMd);
+
+      const subagentJson = {
+        name: agentName,
+        role: roleSpec.role,
+        description: roleSpec.description,
+        model: roleSpec.defaultModelTier?.antigravity || 'flash',
+        workspace: roleSpec.sandbox.workspace,
+        enableWriteTools: roleSpec.sandbox.enableWriteTools,
+        enableSubagentTools: roleSpec.sandbox.enableSubagentTools,
+        enableMCPTools: roleSpec.sandbox.enableMCPTools,
+        systemPrompt: renderedBody,
+      };
+      writeJson(join(pluginDir, 'subagents', `${agentName}.json`), subagentJson);
+    }
   }
 
   // 6. Router Skills + lazy references/
@@ -508,7 +552,7 @@ ${enrichedBody}
       routerSkillName: routerName,
       squadName: squad.name,
       squadDescription: squad.description,
-      expertNames: squad.agents,
+      expertNames: squad.agents || [],
       refSkills,
     });
   }
@@ -520,7 +564,7 @@ ${enrichedBody}
 }
 
 function buildMarketplaceManifests(outRoot, roster) {
-  const version = roster.version || '2.0.0';
+  const version = roster.version || '3.0.0';
   const pluginsList = Object.values(roster.squads).map((squad) => ({
     name: squad.pluginId,
     version,
@@ -531,7 +575,7 @@ function buildMarketplaceManifests(outRoot, roster) {
   const manifest = {
     name: roster.marketplace.name,
     owner: roster.marketplace.owner,
-    description: 'Plugin-first multi-agent SaaS development team kit for Claude Code, Antigravity, and OpenCode — 14 Senior Experts across 9 Squad Plugins.',
+    description: 'Plugin-first multi-agent SaaS development team kit for Claude Code, Antigravity, and OpenCode — 5 Core Role Agents across 9 Squad Plugins (8 Pure Domain Skill Plugins).',
     plugins: pluginsList,
   };
 
@@ -563,6 +607,7 @@ function hashTree(baseDir, subPaths) {
 export function buildAllPlugins({ outRoot = ROOT, clean = false, only = null } = {}) {
   const roster = JSON.parse(readFileSync(join(CORE_DIR, 'roster.json'), 'utf8'));
   const skillPacks = JSON.parse(readFileSync(join(CORE_DIR, 'skill-packs.json'), 'utf8'));
+  const roleTemplate = readFileSync(join(CORE_DIR, 'templates', 'role-agent.template.md'), 'utf8');
   const outPluginsDir = join(outRoot, 'plugins');
 
   if (clean && existsSync(outPluginsDir)) {
@@ -576,7 +621,7 @@ export function buildAllPlugins({ outRoot = ROOT, clean = false, only = null } =
   }
 
   for (const [squadKey, squad] of squadEntries) {
-    buildSquadPlugin({ outPluginsDir, squadKey, squad, roster, skillPacks });
+    buildSquadPlugin({ outPluginsDir, squadKey, squad, roster, skillPacks, roleTemplate });
   }
 
   if (!only) {

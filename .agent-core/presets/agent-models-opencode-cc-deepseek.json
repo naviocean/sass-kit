@@ -10,32 +10,14 @@
         "commandcode/deepseek/deepseek-v4.1-flash"
       ]
     },
-    "pm": {
+    "implementer": {
+      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "fallback": [
+        "commandcode/deepseek/deepseek-v4-pro"
+      ]
+    },
+    "implementer-pro": {
       "model": "commandcode/deepseek/deepseek-v4-pro",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "designer": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "frontend": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "nestjs": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "rustacean": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "fallback": [
         "commandcode/deepseek/deepseek-v4.1-flash"
       ]
@@ -43,47 +25,11 @@
     "qa": {
       "model": "commandcode/deepseek/deepseek-v4.1-flash",
       "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
+        "commandcode/deepseek/deepseek-v4-pro"
       ]
     },
     "security-auditor": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "ai-engineer": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "python-backend": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "devops": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "mobile": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "swift-macos": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
-      "fallback": [
-        "commandcode/deepseek/deepseek-v4.1-flash"
-      ]
-    },
-    "document-specialist": {
-      "model": "commandcode/deepseek/deepseek-v4.1-flash",
+      "model": "commandcode/deepseek/deepseek-v4-pro",
       "fallback": [
         "commandcode/deepseek/deepseek-v4.1-flash"
       ]

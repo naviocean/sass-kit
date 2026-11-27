@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * External Model Preset & Override Manager (configure-models.mjs)
+ * External Model Preset & Override Manager (configure-models.mjs) — v3.0
  *
- * Persists user model presets & per-agent overrides exclusively to
+ * Persists user model presets & per-role overrides exclusively to
  * ~/.config/saas-kit/models.json (never mutating plugin files).
  *
  * Resolution priority:
@@ -13,16 +13,39 @@
  *
  * Usage:
  *   node scripts/configure-models.mjs --list-presets
- *   node scripts/configure-models.mjs --preset opencode-cc-pro [--set agent=model] [--apply-opencode]
+ *   node scripts/configure-models.mjs --preset opencode-cc-pro [--set role=model] [--apply-opencode]
+ *   node scripts/configure-models.mjs --migrate
  *   node scripts/configure-models.mjs --show
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+export const V3_ROLES = [
+  'tech-lead',
+  'implementer',
+  'implementer-pro',
+  'qa',
+  'security-auditor',
+];
+
+export const LEGACY_EXPERT_ROLE_MAP = {
+  pm: 'tech-lead',
+  designer: 'implementer',
+  frontend: 'implementer',
+  nestjs: 'implementer',
+  'python-backend': 'implementer',
+  mobile: 'implementer',
+  'swift-macos': 'implementer',
+  devops: 'implementer',
+  'document-specialist': 'implementer',
+  rustacean: 'implementer-pro',
+  'ai-engineer': 'implementer-pro',
+};
 
 function resolvePresetsDir(explicitDir) {
   if (explicitDir && existsSync(explicitDir)) return explicitDir;
@@ -75,18 +98,76 @@ export function saveUserModelConfig({ preset, overrides = {} }, options = {}) {
   return { configPath, config: merged };
 }
 
+export function migrateUserModelConfig(options = {}) {
+  const configPath = getUserConfigPath(options);
+  const existing = loadUserModelConfig(options);
+  if (!existing) {
+    return { configPath, backupPath: null, migrated: {}, removed: [] };
+  }
+
+  const backupPath = `${configPath}.v2.bak`;
+  copyFileSync(configPath, backupPath);
+
+  const rawOverrides = existing.overrides || {};
+  const nextOverrides = {};
+  const migrated = {};
+  const removed = [];
+
+  // Preserve explicit v3 role overrides first so they take precedence
+  for (const [key, model] of Object.entries(rawOverrides)) {
+    if (V3_ROLES.includes(key)) {
+      nextOverrides[key] = model;
+    }
+  }
+
+  for (const [key, model] of Object.entries(rawOverrides)) {
+    if (V3_ROLES.includes(key)) continue;
+    removed.push(key);
+    const mappedRole = LEGACY_EXPERT_ROLE_MAP[key];
+    if (mappedRole && !nextOverrides[mappedRole]) {
+      nextOverrides[mappedRole] = model;
+      migrated[key] = mappedRole;
+    }
+  }
+
+  const nextConfig = {
+    ...existing,
+    overrides: nextOverrides,
+    migratedFromV2At: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  writeFileSync(configPath, JSON.stringify(nextConfig, null, 2) + '\n', 'utf8');
+  return { configPath, backupPath, migrated, removed, config: nextConfig };
+}
+
 export function resolveActiveModels({ homeDir, env = process.env, presetsDir } = {}) {
   const userConfig = loadUserModelConfig({ homeDir, env });
   const envPreset = env.SAAS_KIT_PRESET && env.SAAS_KIT_PRESET.trim();
   const activePreset = envPreset || userConfig?.preset || null;
   const source = envPreset ? 'env' : userConfig?.preset ? 'user-config' : 'session-fallback';
 
+  const rawOverrides = userConfig?.overrides || {};
+  const cleanOverrides = {};
+  const warnings = [];
+
+  for (const [name, model] of Object.entries(rawOverrides)) {
+    if (V3_ROLES.includes(name)) {
+      cleanOverrides[name] = model;
+    } else {
+      const target = LEGACY_EXPERT_ROLE_MAP[name] || 'implementer';
+      warnings.push(
+        `Deprecated v2 override "${name}" ignored in v3.0 (suggested role: "${target}"). Run \`configure-models --migrate\` to clean models.json.`,
+      );
+    }
+  }
+
   if (!activePreset) {
     return {
       source,
       preset: null,
       agents: {},
-      overrides: userConfig?.overrides || {},
+      overrides: cleanOverrides,
+      warnings,
     };
   }
 
@@ -95,7 +176,7 @@ export function resolveActiveModels({ homeDir, env = process.env, presetsDir } =
   for (const [name, cfg] of Object.entries(presetData.agents || {})) {
     agents[name] = { ...cfg };
   }
-  for (const [name, model] of Object.entries(userConfig?.overrides || {})) {
+  for (const [name, model] of Object.entries(cleanOverrides)) {
     agents[name] = { ...(agents[name] || {}), model };
   }
 
@@ -104,7 +185,8 @@ export function resolveActiveModels({ homeDir, env = process.env, presetsDir } =
     preset: activePreset,
     default_fallback: presetData.default_fallback || [],
     agents,
-    overrides: userConfig?.overrides || {},
+    overrides: cleanOverrides,
+    warnings,
   };
 }
 
@@ -141,6 +223,7 @@ function runCli(argv) {
   let listPresets = false;
   let show = false;
   let applyOpencode = false;
+  let migrate = false;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -150,6 +233,8 @@ function runCli(argv) {
       show = true;
     } else if (arg === '--apply-opencode') {
       applyOpencode = true;
+    } else if (arg === '--migrate') {
+      migrate = true;
     } else if (arg === '--preset' && args[i + 1]) {
       preset = args[++i];
     } else if (arg.startsWith('--preset=')) {
@@ -170,19 +255,29 @@ function runCli(argv) {
     return;
   }
 
+  if (migrate) {
+    const res = migrateUserModelConfig();
+    console.log(`Migrated ${res.configPath} (backup: ${res.backupPath || 'none'}, removed: ${res.removed.length})`);
+  }
+
   if (preset !== undefined || Object.keys(overrides).length > 0) {
     if (preset) loadPresetData(preset);
     const { configPath } = saveUserModelConfig({ preset, overrides });
     console.log(`Saved model config to ${configPath}`);
   }
 
+  const resolved = resolveActiveModels();
+  for (const w of resolved.warnings || []) {
+    console.error(`WARN: ${w}`);
+  }
+
   if (applyOpencode) {
     const res = applyOpencodeConfig();
-    console.log(`Applied preset "${res.preset}" (${res.agentCount} agents) to ${res.targetPath}`);
+    console.log(`Applied preset "${res.preset}" (${res.agentCount} roles) to ${res.targetPath}`);
   }
 
   if (show || args.length === 0) {
-    console.log(JSON.stringify(resolveActiveModels(), null, 2));
+    console.log(JSON.stringify(resolved, null, 2));
   }
 }
 

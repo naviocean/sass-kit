@@ -1,13 +1,13 @@
 ---
 name: swift-macos-expert
 description: >-
-  Router skill for Native macOS & Apple Systems Squad (swift-macos). Senior Swift/macOS Engineer for Swift 6 strict concurrency, SwiftUI, AppKit, NSStatusItem menu bar apps, SwiftData, and Sparkle auto-update.
+  Router skill for Native macOS & Apple Systems Squad. Pure Domain Skill Plugin for Swift 6 strict concurrency, SwiftUI, AppKit, NSStatusItem menu bar apps, SwiftData, and Sparkle auto-update.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # swift-macos-expert
 
-Consolidated domain router for **Native macOS & Apple Systems Squad** (experts: `swift-macos`).
+Consolidated domain router for **Native macOS & Apple Systems Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

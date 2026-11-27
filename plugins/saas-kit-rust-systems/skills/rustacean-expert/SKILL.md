@@ -1,13 +1,13 @@
 ---
 name: rustacean-expert
 description: >-
-  Router skill for Rust Systems & Desktop Squad (rustacean). Senior Rustacean Engineer for Tokio async runtime, Axum web services, memory safety, RTK TDD, and Tauri v2 desktop apps.
+  Router skill for Rust Systems & Desktop Squad. Pure Domain Skill Plugin for Tokio async runtime, Axum web services, memory safety, RTK TDD, and Tauri v2 desktop apps.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # rustacean-expert
 
-Consolidated domain router for **Rust Systems & Desktop Squad** (experts: `rustacean`).
+Consolidated domain router for **Rust Systems & Desktop Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

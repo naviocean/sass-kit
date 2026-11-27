@@ -12,32 +12,13 @@
         "gemini-4-hydrogen-high"
       ]
     },
-    "pm": {
-      "model": "gemini-4-neon-high",
-      "fallback": [
-        "gemini-4-neon-medium",
-        "gemini-4-hydrogen-high"
-      ]
-    },
-    "designer": {
+    "implementer": {
       "model": "gemini-4-hydrogen-high",
       "fallback": [
         "gemini-4-hydrogen-medium"
       ]
     },
-    "frontend": {
-      "model": "gemini-4-hydrogen-high",
-      "fallback": [
-        "gemini-4-hydrogen-medium"
-      ]
-    },
-    "nestjs": {
-      "model": "gemini-4-hydrogen-high",
-      "fallback": [
-        "gemini-4-hydrogen-medium"
-      ]
-    },
-    "rustacean": {
+    "implementer-pro": {
       "model": "gemini-4-neon-medium",
       "fallback": [
         "gemini-4-hydrogen-high"
@@ -55,44 +36,6 @@
       "fallback": [
         "gemini-4-neon-medium",
         "gemini-4-hydrogen-high"
-      ]
-    },
-    "ai-engineer": {
-      "model": "gemini-4-neon-medium",
-      "fallback": [
-        "gemini-4-hydrogen-high"
-      ]
-    },
-    "python-backend": {
-      "model": "gemini-4-hydrogen-high",
-      "fallback": [
-        "gemini-4-hydrogen-medium"
-      ]
-    },
-    "devops": {
-      "model": "gemini-4-hydrogen-medium",
-      "fallback": [
-        "gemini-4-hydrogen-low",
-        "gemini-3.8-flash-medium"
-      ]
-    },
-    "mobile": {
-      "model": "gemini-4-hydrogen-high",
-      "fallback": [
-        "gemini-4-hydrogen-medium"
-      ]
-    },
-    "swift-macos": {
-      "model": "gemini-4-hydrogen-high",
-      "fallback": [
-        "gemini-4-hydrogen-medium"
-      ]
-    },
-    "document-specialist": {
-      "model": "gemini-4-hydrogen-medium",
-      "fallback": [
-        "gemini-4-hydrogen-low",
-        "gemini-3.8-flash-medium"
       ]
     }
   }

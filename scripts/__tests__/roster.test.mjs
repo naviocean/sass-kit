@@ -13,28 +13,45 @@ const CORE_DIR = join(ROOT, '.agent-core');
 const roster = JSON.parse(readFileSync(join(CORE_DIR, 'roster.json'), 'utf8'));
 const skillPacks = JSON.parse(readFileSync(join(CORE_DIR, 'skill-packs.json'), 'utf8'));
 
-test('roster.json defines exactly 9 squads and 14 Senior Experts', () => {
+test('roster.json v3.0 defines 9 squads (1 core + 8 pureSkillPlugin) and 5 Core Role Agents', () => {
+  assert.equal(roster.version, '3.0.0');
   assert.equal(Object.keys(roster.squads).length, 9);
-  assert.equal(Object.keys(roster.experts).length, 14);
+  assert.equal(Object.keys(roster.roles).length, 5);
+  assert.deepEqual(
+    Object.keys(roster.roles).sort(),
+    ['implementer', 'implementer-pro', 'qa', 'security-auditor', 'tech-lead'],
+  );
+  assert.equal(roster.squads.core.pureSkillPlugin, false);
+  for (const [k, s] of Object.entries(roster.squads)) {
+    if (k === 'core') continue;
+    assert.equal(s.pureSkillPlugin, true, `${k} must be pureSkillPlugin: true`);
+    assert.deepEqual(s.agents, [], `${k} must have 0 static agents`);
+  }
 });
 
-test('every expert in roster.json has a matching .agent-core/agents/<name>.md and valid sandbox flags', () => {
-  for (const [name, expert] of Object.entries(roster.experts)) {
-    const agentPath = join(CORE_DIR, 'agents', `${name}.md`);
-    assert.ok(existsSync(agentPath), `Missing agent definition: ${agentPath}`);
-    assert.ok(roster.squads[expert.squad], `Unknown squad "${expert.squad}" for expert "${name}"`);
-    assert.equal(expert.pluginId, roster.squads[expert.squad].pluginId);
+test('every role in roster.json has valid sandbox flags and SSoT role template exists without legacy agent files', () => {
+  assert.ok(existsSync(join(CORE_DIR, 'templates', 'role-agent.template.md')), 'Missing SSoT role template');
+  const legacyDir = join(CORE_DIR, 'agents');
+  if (existsSync(legacyDir)) {
+    assert.deepEqual(
+      readdirSync(legacyDir).filter((f) => f.endsWith('.md')),
+      [],
+      'Legacy .agent-core/agents/*.md files must be deleted in v3.0',
+    );
+  }
 
-    // DAG rule: only tech-lead may spawn subagents
+  for (const [name, role] of Object.entries(roster.roles)) {
+    assert.ok(roster.squads[role.squad], `Unknown squad "${role.squad}" for role "${name}"`);
+    assert.equal(role.pluginId, roster.squads[role.squad].pluginId);
+
     if (name === 'tech-lead') {
-      assert.equal(expert.sandbox.enableSubagentTools, true, 'tech-lead must have enableSubagentTools: true');
+      assert.equal(role.sandbox.enableSubagentTools, true, 'tech-lead must have enableSubagentTools: true');
     } else {
-      assert.equal(expert.sandbox.enableSubagentTools, false, `${name} must have enableSubagentTools: false (DAG rule)`);
+      assert.equal(role.sandbox.enableSubagentTools, false, `${name} must have enableSubagentTools: false (DAG rule)`);
     }
 
-    // Least privilege: security-auditor is read-only
     if (name === 'security-auditor') {
-      assert.equal(expert.sandbox.enableWriteTools, false, 'security-auditor must be read-only');
+      assert.equal(role.sandbox.enableWriteTools, false, 'security-auditor must be read-only');
     }
   }
 });
@@ -72,8 +89,8 @@ test('all 13 lazy playbooks exist in .agent-core/commands/ and 2 entrypoint skil
   assert.ok(existsSync(join(CORE_DIR, 'rules', 'roster-guard.md')));
 });
 
-test('zero hardcoded .opencode/ paths remain in .agent-core/agents/ or .agent-core/commands/', () => {
-  for (const sub of ['agents', 'commands']) {
+test('zero hardcoded .opencode/ paths remain in .agent-core/templates/ or .agent-core/commands/', () => {
+  for (const sub of ['templates', 'commands']) {
     const dir = join(CORE_DIR, sub);
     for (const file of readdirSync(dir)) {
       if (!file.endsWith('.md')) continue;

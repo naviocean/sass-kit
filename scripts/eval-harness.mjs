@@ -138,27 +138,52 @@ function evaluateRuntimeSecurity(scenarios) {
     );
   }
 
+  // Tier-1 Protected Path check (.github/workflows/* blocked unless SAAS_KIT_ALLOW_PROTECTED_PATHS)
+  const tier1Blocked = checkToolInvocation('write_file', { Path: '.github/workflows/ci.yml' }, {});
+  recordCheck(dim, tier1Blocked.blocked === true, 'Tier-1 Protected Path .github/workflows/ci.yml was NOT blocked');
+
   return dim;
 }
 
 function evaluateDomainOwnership(rootDir) {
-  const dim = makeDimension('domain-ownership', 'Domain Ownership & Boundary Enforcement');
-  const agentsDir = join(rootDir, '.agent-core', 'agents');
-  const agentFiles = existsSync(agentsDir)
-    ? readdirSync(agentsDir).filter((f) => f.endsWith('.md')).sort()
+  const dim = makeDimension('domain-ownership', 'Role Ownership & Pure Domain Plugin Boundaries');
+  const templatePath = join(rootDir, '.agent-core', 'templates', 'role-agent.template.md');
+  recordCheck(dim, existsSync(templatePath), 'Missing SSoT role template: .agent-core/templates/role-agent.template.md');
+
+  const legacyAgentsDir = join(rootDir, '.agent-core', 'agents');
+  const legacyAgentFiles = existsSync(legacyAgentsDir)
+    ? readdirSync(legacyAgentsDir).filter((f) => f.endsWith('.md'))
     : [];
+  recordCheck(dim, legacyAgentFiles.length === 0, `Legacy .agent-core/agents/*.md files still present: ${legacyAgentFiles.join(', ')}`);
 
-  recordCheck(dim, agentFiles.length >= 14, `Expected >= 14 agents, found ${agentFiles.length}`);
+  const coreAgentsDir = join(rootDir, 'plugins', 'saas-kit-core', 'agents');
+  const compiledAgents = existsSync(coreAgentsDir)
+    ? readdirSync(coreAgentsDir).filter((f) => f.endsWith('.md')).sort()
+    : [];
+  recordCheck(dim, compiledAgents.length === 5, `Expected 5 compiled core role agents, found ${compiledAgents.length}`);
 
-  for (const file of agentFiles) {
-    const content = readFileSync(join(agentsDir, file), 'utf-8');
+  for (const file of compiledAgents) {
+    const content = readFileSync(join(coreAgentsDir, file), 'utf-8');
     const hasFm = /^---\n[\s\S]*?\n---/.test(content);
     const hasModel = /^model:\s*.+$/m.test(content);
-    const hasStartup = content.includes('Startup (AUTO-EXECUTE)');
+    const hasRouterProtocol = content.includes('Mandatory Router Skill Protocol');
     recordCheck(
       dim,
-      hasFm && hasModel && hasStartup,
-      `Agent ${file} missing frontmatter, model, or Startup (AUTO-EXECUTE) section`
+      hasFm && hasModel && hasRouterProtocol,
+      `Core role agent ${file} missing frontmatter, model, or Mandatory Router Skill Protocol`
+    );
+  }
+
+  const pluginsDir = join(rootDir, 'plugins');
+  const domainPluginDirs = existsSync(pluginsDir)
+    ? readdirSync(pluginsDir).filter((d) => d.startsWith('saas-kit-') && d !== 'saas-kit-core').sort()
+    : [];
+  recordCheck(dim, domainPluginDirs.length === 8, `Expected 8 domain plugins, found ${domainPluginDirs.length}`);
+  for (const d of domainPluginDirs) {
+    recordCheck(
+      dim,
+      !existsSync(join(pluginsDir, d, 'subagents')) && !existsSync(join(pluginsDir, d, 'agents')),
+      `Domain plugin ${d} must be pure skill plugin with 0 agents/subagents`
     );
   }
 

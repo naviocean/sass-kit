@@ -1,0 +1,10 @@
+{
+  "id": "t07-py-error-validation",
+  "domain": "python-ai",
+  "expectedRouterSkill": "python-backend-expert",
+  "difficulty": "standard",
+  "runtime": "python",
+  "ownedPaths": ["validator.py"],
+  "prompt": "Fix validator.py (Python 3 stdlib): eliminate bare except clauses, reject mutable default arguments, enforce full type annotations, and validate email, positive integer limit (1..100), and safe role ('viewer'|'editor'|'admin') raising ValueError with clear messages.",
+  "testCommand": "python3 -m unittest discover -s hidden-tests -p 'test_*.py'"
+}

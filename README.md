@@ -1,18 +1,20 @@
-# SaaS Kit v2.0
+# SaaS Kit v3.0
 
-**Plugin-First Multi-Harness Marketplace** for **Claude Code**, **Antigravity**, and **OpenCode** — 14 curated Senior Experts packaged across **9 modular Squad Plugins** with zero target-repo pollution, **Roster-Locked Parallel Dispatch**, and **≤ 20 eager skills** even when all 9 squads are enabled simultaneously.
+**Plugin-First Multi-Harness Marketplace** for **Claude Code**, **Antigravity**, and **OpenCode** — **5 Core Role Agents** paired with **8 Pure Domain Skill Plugins** across **9 modular Squad Plugins**, with zero target-repo pollution, **Role-Locked Parallel Dispatch**, and **≤ 20 eager skills** (`14` total) even when all 9 squads are enabled simultaneously.
+
+> Upgrading from v2.x? See [docs/MIGRATION-v3.md](docs/MIGRATION-v3.md).
 
 ---
 
-## Why v2.0 (Plugin-First)?
+## Why v3.0 (Role-Based Core + Pure Skill Plugins)?
 
-- **Zero Repo Pollution**: No more copying `.agent-core/` or `scripts/` into consumer projects. Agents, skills, hooks, and scripts run directly from the installed plugin root; target repos only create `.agent-memory/` and `docs/` lazily on first use.
-- **Anti-Overflow Router Skills (14 Eager Skills Total)**: Instead of dumping ~326 leaf `SKILL.md` entries into the turn-0 prompt catalog, each squad exposes **1–2 Router Skills** backed by lazy `references/*.md` guides (~8.6 MB (including 16 bundled helper script suites) total across all 9 compiled plugins).
+- **49.6% Less Turn-1 Eager Context (`11,196 → 5,639` tokens vs `v2.1.0`)**: Eliminates 14 redundant prose agent files (`2,285` lines) and compiles only **5 Core Role Agents** inside `saas-kit-core` from 1 SSoT template (`role-agent.template.md`) + `roster.json`.
+- **O(1) Pure Domain Skill Plugins**: The 8 domain squads (`web-frontend`, `nestjs-backend`, `python-ai`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, `document-office`) contain **0 agents / 0 subagents** and expose **Router Skills** backed by `780` lazy `references/*.md` guides and `233` helper script files.
+- **Primary-Agent Friendly + Hard Runtime Isolation**: Normal tasks run directly in 1–2 main agents loading the domain Router Skill + lazy playbooks; parallel builds and audits dispatch isolated core role subagents (`tech-lead` DAG orchestrator, `implementer` / `implementer-pro` with `workspace: "branch"`, `qa`, and read-only `security-auditor` with `enableWriteTools: false`).
 - **2-Mode UX + 13 Lazy Playbooks**:
-  - `saas-help`: Interactive guide, squad status checker, and 1-step model preset onboarding.
+  - `saas-help`: Interactive guide, squad status checker, and 1-step model preset onboarding/migration.
   - `saas-mode`: Autonomous orchestration mode (Adaptive Socratic Sizing S/M/L) routing lazily to 13 playbooks (`plan`, `build`, `review`, `ship`, `hotfix`, `meeting`, `design`, `test`, `security`, `swarm`, `automate-me`, `reflect`, `correct`).
-- **Roster-Locked Parallel Dispatch (Zero Ad-Hoc Subagents)**: Unlike generic swarms that spawn uncontrolled ad-hoc workers, `/saas-mode` and `/saas-swarm` strictly dispatch to the **14 pre-defined Senior Experts** in `roster.json` — with Antigravity native sandboxed `subagents/*.json` (DAG `enableSubagentTools: false` on non-orchestrators, read-only `security-auditor`, `workspace: "branch"` isolation).
-- **Dynamic Multi-Preset Models**: Bundles all 5 OpenCode presets (`opencode`, `opencode-cc-pro`, `opencode-cc-hybrid`, `opencode-cc-deepseek`, `opencode-cc-luna`) + Claude & Antigravity presets, resolved dynamically via `SAAS_KIT_PRESET` → `~/.config/saas-kit/models.json` → session fallback without mutating plugin files.
+- **Hardened AgentShield Guard**: Fail-closed `pre-tool-guard.mjs` + Two-Tier Protected Paths (`hooks/pre-tool-guard.mjs`, `.github/workflows/*`, destructive `infra/` & `prisma/migrations/`).
 
 ---
 
@@ -22,7 +24,7 @@
 ```bash
 /plugin marketplace add naviocean/sass-kit
 /plugin install saas-kit-core@saas-kit
-# Add only the domain squads your project uses:
+# Add only the domain skill plugins your project uses:
 /plugin install saas-kit-web-frontend@saas-kit
 /plugin install saas-kit-nestjs-backend@saas-kit
 ```
@@ -31,7 +33,7 @@
 ```bash
 agy plugin install https://github.com/naviocean/sass-kit
 ```
-`saas-kit-core` is enabled by default; the 8 domain squads ship with `"disabled": true` so you enable only the squads needed per workspace.
+`saas-kit-core` is enabled by default; the 8 Pure Domain Skill Plugins ship with `"disabled": true` so you enable only the squads needed per workspace.
 
 ### Codex
 ```bash
@@ -44,6 +46,8 @@ Add `@saas-kit/core` (or local `./plugins/saas-kit-core`) to your `opencode.json
 ```bash
 node plugins/saas-kit-core/scripts/configure-models.mjs --list-presets
 node plugins/saas-kit-core/scripts/configure-models.mjs --preset opencode-cc-pro --apply-opencode
+# Upgrading from v2.x? Migrate legacy overrides automatically:
+node plugins/saas-kit-core/scripts/configure-models.mjs --migrate --apply-opencode
 # Or override per terminal:
 SAAS_KIT_PRESET=opencode-cc-hybrid opencode
 ```
@@ -52,36 +56,32 @@ SAAS_KIT_PRESET=opencode-cc-hybrid opencode
 
 ## 9 Squad Plugins Catalog
 
-| Plugin ID | Senior Experts | Router Skills | Default |
+| Plugin ID | Type | Roles / Router Skills | Default |
 |---|---|---|---|
-| `saas-kit-core` | `tech-lead`, `pm`, `qa`, `security-auditor` | `saas-help`, `saas-mode`, `core-engineering`, `qa-security-expert` | Enabled |
-| `saas-kit-web-frontend` | `frontend`, `designer` | `frontend-expert`, `designer-expert` | Disabled |
-| `saas-kit-nestjs-backend` | `nestjs` | `nestjs-expert` | Disabled |
-| `saas-kit-python-ai` | `ai-engineer`, `python-backend` | `ai-engineer-expert`, `python-backend-expert` | Disabled |
-| `saas-kit-rust-systems` | `rustacean` | `rustacean-expert` | Disabled |
-| `saas-kit-mobile-native` | `mobile` | `mobile-expert` | Disabled |
-| `saas-kit-swift-macos` | `swift-macos` | `swift-macos-expert` | Disabled |
-| `saas-kit-devops-infra` | `devops` | `devops-expert` | Disabled |
-| `saas-kit-document-office` | `document-specialist` | `document-specialist-expert` | Disabled |
+| `saas-kit-core` | Core Role Agents (`5`) + Core Skills | Roles: `tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor` · Skills: `saas-help`, `saas-mode`, `core-engineering`, `qa-security-expert` | Enabled |
+| `saas-kit-web-frontend` | Pure Domain Skill Plugin | `frontend-expert`, `designer-expert` | Disabled |
+| `saas-kit-nestjs-backend` | Pure Domain Skill Plugin | `nestjs-expert` | Disabled |
+| `saas-kit-python-ai` | Pure Domain Skill Plugin | `ai-engineer-expert`, `python-backend-expert` | Disabled |
+| `saas-kit-rust-systems` | Pure Domain Skill Plugin | `rustacean-expert` | Disabled |
+| `saas-kit-mobile-native` | Pure Domain Skill Plugin | `mobile-expert` | Disabled |
+| `saas-kit-swift-macos` | Pure Domain Skill Plugin | `swift-macos-expert` | Disabled |
+| `saas-kit-devops-infra` | Pure Domain Skill Plugin | `devops-expert` | Disabled |
+| `saas-kit-document-office` | Pure Domain Skill Plugin | `document-specialist-expert` | Disabled |
 
 ---
 
-## Personalization & Learning Loop
+## Maintainer Workflow & Benchmarks
 
-- **`/automate-me`** (`saas-mode/references/automate-me.md`): Mines recent transcripts and creates `~/.config/saas-kit/personal-mode.md`, automatically loaded by `saas-mode` without touching plugin files.
-- **`/correct`** & **`/reflect`**: Capture mid-session corrections and end-of-session verified lessons directly into `.agent-memory/experiences/` (`experience-library.mjs`) and ICM.
-
----
-
-## Maintainer Workflow
-
-All authoring happens once inside `.agent-core/`. Compile and verify all 9 multi-harness plugins with:
+All authoring happens once inside `.agent-core/`. Compile, verify, and benchmark all 9 multi-harness plugins with:
 
 ```bash
-npm run build:plugins    # Compiles .agent-core/ -> plugins/saas-kit-* + root marketplace.json
-npm run verify:plugins   # Runs 168 structural, DAG, manifest, and eager-budget checks
-npm run build:check      # Verifies zero build drift (used in CI)
-npm run test:all         # Full build + verify + unit tests + behavioral eval harness
+npm run build:plugins                            # Compiles .agent-core/ -> plugins/saas-kit-* + marketplace.json
+npm run verify:plugins                           # Runs 213 structural, DAG, 24KB-cap & eager-budget checks
+npm run build:check                              # Verifies zero build drift (used in CI)
+npm run test:all                                 # Full build + verify + 16 test suites + HCI >= 95% eval
+npm run benchmark:context -- --baseline v2.1.0   # Tier 1 eager token & footprint comparison vs v2.1.0
+npm run benchmark:agy                            # Tier 2A zero-hint routing & adversarial eval (static/live)
+npm run benchmark:e2e                            # Tier 2B 8 portable coding tasks A/B runner (static/live)
 ```
 
-For legacy v1.8.0 CLI (`npx opencode-saas-kit@1.8.0 init`), see git tag `v1.8.0`.
+For legacy baselines, see git tags `v2.1.0` and `v1.8.0`.

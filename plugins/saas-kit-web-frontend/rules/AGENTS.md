@@ -1,12 +1,12 @@
 # Web Frontend & UI/UX Design Squad (saas-kit-web-frontend)
 
-Prerequisite: `saas-kit-core` must be enabled.
+Pure Domain Skill Plugin — prerequisite: `saas-kit-core` must be enabled.
 
-## Registered Senior Experts
+## Router Skills
 
-- **`frontend`** (Senior Next.js & React Frontend Engineer): owns `apps/web/`, `libs/ui/`
-- **`designer`** (Principal UI/UX & Design Systems Architect): owns `docs/designs/`, `DESIGN.md`
+- `skills/frontend-expert/SKILL.md`, `skills/designer-expert/SKILL.md`
 
-## Domain Boundary
+## Domain Path Conventions
 
-Experts in this squad run with `enableSubagentTools: false` (DAG rule) and must only modify their declared owned paths.
+- Typical owned paths passed to `implementer` / `implementer-pro`: `apps/web/`, `libs/ui/`, `docs/designs/`, `DESIGN.md`
+- Executed directly by the primary agent or by core `implementer` / `implementer-pro` workers with Merge Scope Gate verification.

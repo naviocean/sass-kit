@@ -20,7 +20,7 @@ Activate implementation. Right-fits execution based on task sizing:
 ## Agent Flow
 
 ```
-Tech Lead → Dynamic Specialists (Frontend / NestJS / AI Engineer / Python Backend / Rustacean / Mobile / Swift-macOS / Document Specialist / DevOps in parallel) → QA → Security Auditor
+Tech Lead → Parallel Workers (implementer / implementer-pro with domain Router Skill + disjoint ownedPaths) → Tech Lead Merge Scope Gate → QA → Security Auditor
 ```
 
 ## Phase 0: Context Check (enables resume)
@@ -69,55 +69,16 @@ Proceed? (y/n)
 
 **Why categories?** They map to model cost. Mis-categorize and you either burn tokens on trivial work or produce bad output on hard work. When unsure, default to `deep`.
 
-## Phase 2: Dynamic Specialist Parallel Execution
+## Phase 2: Role-Locked Parallel Worker Execution
 
-**Mode: Subagents in parallel** (`run_in_background: true`)
+**Mode: Isolated Parallel Subagents** (`workspace: "branch"`, `enableSubagentTools: false`)
 
-Tech Lead dispatches only the specialists whose domains are touched by the approved plan. All agents read disjoint slices of the plan and write to `_workspace/02_{agent}_*.{ext}` so they don't conflict. Orchestrator coordinates final merging.
+Tech Lead dispatches **`implementer`** (standard tasks: Web UI, NestJS API, Python Backend, Mobile, macOS, DevOps, Document pipelines) or **`implementer-pro`** (complex/high-reasoning tasks: Rust systems, AI/LangGraph pipelines, deep refactors). Each worker brief MUST specify:
+- Exact **`routerSkill`** to read first (`frontend-expert`, `nestjs-expert`, `ai-engineer-expert`, `python-backend-expert`, `rustacean-expert`, `mobile-expert`, `swift-macos-expert`, `devops-expert`, `document-specialist-expert`) — halt via Missing Squad Protocol if that Router Skill is not installed/enabled.
+- Strictly disjoint **`ownedPaths`** matching the approved plan.
+- Target `_workspace/02_<slice>_*` or branch worktree outputs.
 
-**Frontend Agent (Web UI):**
-- Reads tasks from `docs/tasks/frontend-*.md`
-- Implements React components, RTK Query endpoints, Shadcn/Tailwind styling
-- Follows design tokens from Designer
-- Writes component tests (Vitest + RTL)
-- Outputs to `_workspace/02_frontend_*.{tsx,ts,test.ts}`
-
-**NestJS Agent (NestJS API & Prisma):**
-- Reads tasks from `docs/tasks/nestjs-*.md`
-- Implements NestJS modules, Prisma models/migrations, API endpoints, auth guards
-- Writes integration tests (Supertest)
-- Outputs to `_workspace/02_nestjs_*.{ts,test.ts}`
-
-**AI Engineer Agent (AI & LLM Services):**
-- Reads tasks from `docs/tasks/ai-engineer-*.md`
-- Implements LangGraph state graphs, LLM agents, tool definitions, RAG queries, prompt templates
-- Writes evaluation & regression tests (`pytest`, `pytest-asyncio`)
-- Outputs to `_workspace/02_ai-engineer_*.py`
-
-**Python Backend Agent (Python APIs & Microservices):**
-- Reads tasks from `docs/tasks/python-backend-*.md`
-- Implements FastAPI endpoints, SQLAlchemy models/migrations, async handlers, background workers
-- Wraps AI models/graphs in HTTP/SSE streaming endpoints
-- Writes async integration tests (`pytest`, `httpx.AsyncClient`)
-- Outputs to `_workspace/02_python-backend_*.py`
-
-**Rustacean Agent (Systems, Microservices & Desktop):**
-- Reads tasks from `docs/tasks/rustacean-*.md`
-- Implements Tauri v2 commands, native IPC handlers, Axum REST/WebSocket services, Tokio async tasks, shared crates
-- Writes Rust unit, integration & property tests (`cargo test`, `mockall`, `proptest`)
-- Outputs to `_workspace/02_rustacean_*.rs`
-
-**Document Specialist Agent (Office, PDF & LaTeX Pipelines):**
-- Reads tasks from `docs/tasks/document-specialist-*.md`
-- Implements pure-Python / Node.js / local-TeX document workflows: OOXML template fill/unpack/pack scripts, Excel formula validation (`validate_formulas.py`), PDF generation/extraction (`reportlab`, `pdfplumber`, `pypdf`), and LaTeX manuscript builds (`compile.sh`) without LibreOffice
-- Writes document schema & output validation tests (`pytest` / `vitest`)
-- Outputs to `_workspace/02_document-specialist_*.{py,js,ts,tex}`
-
-**DevOps Agent (Infra, CI/CD & Containers):**
-- Reads tasks from `docs/tasks/devops-*.md`
-- Implements Dockerfiles, docker-compose, GitHub Actions workflows, Terraform, K8s manifests
-- Configures Prometheus metrics and Grafana alerts
-- Outputs to `_workspace/02_devops_*.{yml,yaml,tf,Dockerfile}`
+Before merging any worker branch, **`tech-lead` MUST execute the Merge Scope Gate** (`git diff --name-only` + `gitnexus_detect_changes({repo: "<current-repo>"})`) to reject out-of-scope edits.
 
 **Integration seams:**
 - Web ↔ NestJS: DTO contracts from plan verified in Phase 3.

@@ -1,11 +1,12 @@
 # DevOps & SRE Infrastructure Squad (saas-kit-devops-infra)
 
-Prerequisite: `saas-kit-core` must be enabled.
+Pure Domain Skill Plugin — prerequisite: `saas-kit-core` must be enabled.
 
-## Registered Senior Experts
+## Router Skills
 
-- **`devops`** (Senior DevOps, Kubernetes & Cloud SRE Engineer): owns `.github/`, `infra/`, `k8s/`, `terraform/`, `Dockerfile`, `docker-compose.yml`
+- `skills/devops-expert/SKILL.md`
 
-## Domain Boundary
+## Domain Path Conventions
 
-Experts in this squad run with `enableSubagentTools: false` (DAG rule) and must only modify their declared owned paths.
+- Typical owned paths passed to `implementer` / `implementer-pro`: `.github/`, `infra/`, `k8s/`, `terraform/`, `Dockerfile`, `docker-compose.yml`
+- Executed directly by the primary agent or by core `implementer` / `implementer-pro` workers with Merge Scope Gate verification.

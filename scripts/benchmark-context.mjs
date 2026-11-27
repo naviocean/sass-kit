@@ -2,15 +2,15 @@
 
 /**
  * Tier 1 Benchmark: Static Context & Token Budget Comparison
- * Compares git tag v1.8.0 (monolithic flat skills) vs v2.0.0 (full 9 squad plugins enabled)
- * specifically modeled for Antigravity's plugin/skill/rule/subagent loading model.
+ * Compares a baseline git tag (v1.8.0 flat or v2.1.0 plugin-first) vs the current workspace
+ * (v2.x or v3.0 Role-Based + Pure Skill Plugins).
  *
  * Usage:
- *   node scripts/benchmark-context.mjs [--baseline v1.8.0] [--json] [--out <path>]
+ *   node scripts/benchmark-context.mjs [--baseline v2.1.0] [--json] [--out <path>]
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -74,7 +74,119 @@ function walkFiles(dir, result = []) {
   return result;
 }
 
+function countPresetEntriesFromGit(tag) {
+  const presetPaths = git(['ls-tree', '-r', '--name-only', tag, '.agent-core/presets/'])
+    .split('\n')
+    .filter((p) => /agent-models-.*\.json$/.test(p));
+  let total = 0;
+  for (const p of presetPaths) {
+    const data = JSON.parse(git(['show', `${tag}:${p}`]));
+    total += Object.keys(data.agents || {}).length;
+  }
+  return total;
+}
+
+function countPresetEntriesFromDisk() {
+  const dir = join(ROOT, '.agent-core', 'presets');
+  if (!existsSync(dir)) return 0;
+  let total = 0;
+  for (const f of readdirSync(dir)) {
+    if (!/^agent-models-.*\.json$/.test(f)) continue;
+    const data = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    total += Object.keys(data.agents || {}).length;
+  }
+  return total;
+}
+
+function measurePluginBaseline(tag) {
+  const roster = JSON.parse(git(['show', `${tag}:.agent-core/roster.json`]));
+  const pluginSkillPaths = git(['ls-tree', '-r', '--name-only', tag, 'plugins/'])
+    .split('\n')
+    .filter((p) => /^plugins\/[^/]+\/skills\/[^/]+\/SKILL\.md$/.test(p));
+
+  const pluginToSquad = new Map();
+  for (const [squadKey, cfg] of Object.entries(roster.squads || {})) {
+    pluginToSquad.set(cfg.pluginId, squadKey);
+  }
+
+  let skillCatalogChars = 0;
+  let totalSkillBodyBytes = 0;
+  const perSquadSkills = new Map();
+
+  for (const p of pluginSkillPaths) {
+    const content = git(['show', `${tag}:${p}`]);
+    totalSkillBodyBytes += Buffer.byteLength(content, 'utf8');
+    const fm = parseFrontmatter(content);
+    const skillName = fm.name || p.split('/').slice(-2, -1)[0];
+    const entry = formatAntigravitySkillEntry(skillName, p, fm.description || '');
+    skillCatalogChars += entry.length;
+
+    const pluginId = p.split('/')[1];
+    const squad = pluginToSquad.get(pluginId) || 'core';
+    if (!perSquadSkills.has(squad)) perSquadSkills.set(squad, { count: 0, eagerChars: 0 });
+    const s = perSquadSkills.get(squad);
+    s.count += 1;
+    s.eagerChars += entry.length;
+  }
+
+  let rulesChars = 0;
+  try {
+    rulesChars += git(['show', `${tag}:plugins/saas-kit-core/rules/AGENTS.md`]).length;
+  } catch {
+    // ignore if absent
+  }
+
+  const subagentPaths = git(['ls-tree', '-r', '--name-only', tag, 'plugins/'])
+    .split('\n')
+    .filter((p) => /^plugins\/[^/]+\/subagents\/[^/]+\.json$/.test(p));
+  const agentMdPaths = git(['ls-tree', '-r', '--name-only', tag, 'plugins/'])
+    .split('\n')
+    .filter((p) => /^plugins\/[^/]+\/agents\/[^/]+\.md$/.test(p));
+
+  let agentCatalogChars = 0;
+  for (const p of subagentPaths) {
+    const sub = JSON.parse(git(['show', `${tag}:${p}`]));
+    agentCatalogChars += `- ${sub.name} (${sub.role}): ${sub.description}\n`.length;
+  }
+
+  const allPluginMeta = git(['ls-tree', '-r', '-l', tag, 'plugins/'])
+    .split('\n')
+    .filter(Boolean);
+  let diskBytes = 0;
+  for (const line of allPluginMeta) {
+    const match = line.match(/^\d+\s+blob\s+[0-9a-f]+\s+(\d+)\t/);
+    if (match) diskBytes += Number(match[1]);
+  }
+
+  const totalEagerChars = skillCatalogChars + rulesChars + agentCatalogChars;
+  return {
+    tag,
+    layout: 'plugin-first',
+    eagerSkillCount: pluginSkillPaths.length,
+    skillCatalogChars,
+    skillCatalogTokens: estimateTokens(skillCatalogChars),
+    rulesChars,
+    rulesTokens: estimateTokens(rulesChars),
+    agentCount: subagentPaths.length,
+    nativeSandboxedSubagents: subagentPaths.length,
+    compiledAgentManifests: subagentPaths.length + agentMdPaths.length,
+    presetMappings: countPresetEntriesFromGit(tag),
+    agentCatalogChars,
+    agentCatalogTokens: estimateTokens(agentCatalogChars),
+    totalEagerChars,
+    totalEagerTokens: estimateTokens(totalEagerChars),
+    totalSkillBodyBytes,
+    diskBytes,
+    perSquadSkills,
+  };
+}
+
 function measureBaseline(tag) {
+  const pluginFiles = git(['ls-tree', '-r', '--name-only', tag, 'plugins/']).trim();
+  if (pluginFiles) {
+    return measurePluginBaseline(tag);
+  }
+
   const skillPaths = git(['ls-tree', '-r', '--name-only', tag, '.agent-core/skills/'])
     .split('\n')
     .filter((p) => p.endsWith('/SKILL.md'));
@@ -129,7 +241,6 @@ function measureBaseline(tag) {
     agentCatalogChars += `- ${fm.name}: ${fm.description}\n`.length;
   }
 
-  // Disk footprint of .agent-core/skills + agents + rules + commands at baseline tag
   const allCoreMeta = git(['ls-tree', '-r', '-l', tag, '.agent-core/'])
     .split('\n')
     .filter(Boolean);
@@ -143,6 +254,7 @@ function measureBaseline(tag) {
 
   return {
     tag,
+    layout: 'flat-sync',
     eagerSkillCount: skillPaths.length,
     skillCatalogChars,
     skillCatalogTokens: estimateTokens(skillCatalogChars),
@@ -150,6 +262,8 @@ function measureBaseline(tag) {
     rulesTokens: estimateTokens(rulesChars),
     agentCount: agentPaths.length,
     nativeSandboxedSubagents: 0,
+    compiledAgentManifests: agentPaths.length,
+    presetMappings: countPresetEntriesFromGit(tag),
     agentCatalogChars,
     agentCatalogTokens: estimateTokens(agentCatalogChars),
     totalEagerChars,
@@ -160,7 +274,7 @@ function measureBaseline(tag) {
   };
 }
 
-function measureV2FullSquads() {
+function measureCurrentFullSquads() {
   const roster = JSON.parse(readFileSync(join(ROOT, '.agent-core', 'roster.json'), 'utf8'));
   const pluginsRoot = join(ROOT, 'plugins');
 
@@ -171,6 +285,7 @@ function measureV2FullSquads() {
   let totalBundledScriptFiles = 0;
   let agentCatalogChars = 0;
   let nativeSandboxedSubagents = 0;
+  let compiledAgentMdCount = 0;
   let diskBytes = 0;
 
   const perSquad = new Map();
@@ -240,6 +355,13 @@ function measureV2FullSquads() {
       }
     }
 
+    const agentsDir = join(pluginDir, 'agents');
+    if (existsSync(agentsDir)) {
+      for (const file of readdirSync(agentsDir)) {
+        if (file.endsWith('.md')) compiledAgentMdCount += 1;
+      }
+    }
+
     perSquad.set(squadKey, squadStats);
   }
 
@@ -247,7 +369,6 @@ function measureV2FullSquads() {
   const rulesChars = coreAgentsRule.length;
   const totalEagerChars = skillCatalogChars + rulesChars + agentCatalogChars;
 
-  // Check agy plugin validate across all 9 plugins if available
   let agyValidate = { available: false, passed: 0, total: 9, errors: [] };
   try {
     execFileSync('which', ['agy'], { stdio: 'ignore' });
@@ -265,12 +386,14 @@ function measureV2FullSquads() {
     // agy CLI not installed
   }
 
-  // Typical on-demand load for 1 task (1 router SKILL.md + 2 average reference files)
   const avgRefBytes = totalLazyReferenceFiles > 0 ? Math.round(totalLazyReferenceBytes / totalLazyReferenceFiles) : 0;
   const typicalOnDemandTokens = estimateTokens(2200 + avgRefBytes * 2);
+  const roleCount = Object.keys(roster.roles || roster.experts || {}).length;
 
   return {
-    version: 'v2.0.0 (Full 9 Squads Enabled)',
+    version: `v${roster.version || '2.0.0'} (Full 9 Squads Enabled)`,
+    rosterMode: roster.roles ? 'roles-v3' : 'experts-v2',
+    roleCount,
     eagerSkillCount,
     skillCatalogChars,
     skillCatalogTokens: estimateTokens(skillCatalogChars),
@@ -278,6 +401,8 @@ function measureV2FullSquads() {
     rulesTokens: estimateTokens(rulesChars),
     agentCount: nativeSandboxedSubagents,
     nativeSandboxedSubagents,
+    compiledAgentManifests: nativeSandboxedSubagents + compiledAgentMdCount,
+    presetMappings: countPresetEntriesFromDisk(),
     agentCatalogChars,
     agentCatalogTokens: estimateTokens(agentCatalogChars),
     totalEagerChars,
@@ -302,51 +427,52 @@ function mb(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function formatMarkdown(base, v2) {
-  const skillSavedTurn1 = base.skillCatalogTokens - v2.skillCatalogTokens;
-  const totalSavedTurn1 = base.totalEagerTokens - v2.totalEagerTokens;
+function formatMarkdown(base, current) {
+  const skillSavedTurn1 = base.skillCatalogTokens - current.skillCatalogTokens;
+  const totalSavedTurn1 = base.totalEagerTokens - current.totalEagerTokens;
 
   const lines = [
-    `# Antigravity Tier 1 Benchmark: \`${base.tag}\` vs \`v2.0.0\` (Full 9 Squads Enabled)`,
+    `# Antigravity Tier 1 Benchmark: \`${base.tag}\` vs \`${current.version}\``,
     '',
     '## 1. Cold-Start & Multi-Turn Context Budget (All 9 Squads Active)',
     '',
-    '| Metric | v1.8.0 (Flat Sync) | v2.0.0 (Full 9 Squads) | Delta |',
+    `| Metric | ${base.tag} (${base.layout}) | ${current.version} | Delta |`,
     '|---|---:|---:|---:|',
-    `| Eager Skills in \`<skills>\` Catalog | ${base.eagerSkillCount} | **${v2.eagerSkillCount}** (cap ≤ 20) | **${pctReduction(base.eagerSkillCount, v2.eagerSkillCount)}** |`,
-    `| Skill Catalog Overhead (Turn 1) | ${base.skillCatalogTokens.toLocaleString()} tok | **${v2.skillCatalogTokens.toLocaleString()} tok** | **${pctReduction(base.skillCatalogTokens, v2.skillCatalogTokens)}** |`,
-    `| Eager Rules Overhead (Turn 1) | ${base.rulesTokens.toLocaleString()} tok | **${v2.rulesTokens.toLocaleString()} tok** | **${pctReduction(base.rulesTokens, v2.rulesTokens)}** |`,
-    `| Agent / Subagent Catalog (Turn 1) | ${base.agentCatalogTokens.toLocaleString()} tok | **${v2.agentCatalogTokens.toLocaleString()} tok** | ${pctReduction(base.agentCatalogTokens, v2.agentCatalogTokens)} |`,
-    `| **Total Eager Context (Turn 1)** | **${base.totalEagerTokens.toLocaleString()} tok** | **${v2.totalEagerTokens.toLocaleString()} tok** | **${pctReduction(base.totalEagerTokens, v2.totalEagerTokens)}** |`,
-    `| 10-Turn Session Eager Tax | ${(base.totalEagerTokens * 10).toLocaleString()} tok | **${(v2.totalEagerTokens * 10).toLocaleString()} tok** | **-${(totalSavedTurn1 * 10).toLocaleString()} tok** |`,
-    `| 20-Turn Session Eager Tax | ${(base.totalEagerTokens * 20).toLocaleString()} tok | **${(v2.totalEagerTokens * 20).toLocaleString()} tok** | **-${(totalSavedTurn1 * 20).toLocaleString()} tok** |`,
-    `| 20-Turn Skill-Only Tax Saved | ${(base.skillCatalogTokens * 20).toLocaleString()} tok | **${(v2.skillCatalogTokens * 20).toLocaleString()} tok** | **-${(skillSavedTurn1 * 20).toLocaleString()} tok** |`,
-    `| Native Antigravity Sandboxed Subagents | ${base.nativeSandboxedSubagents} | **${v2.nativeSandboxedSubagents}** (DAG + read-only auditor) | +14 |`,
-    `| Preserved Deep References + Helper Scripts | ${base.eagerSkillCount} flat files | **${v2.totalLazyReferenceFiles} refs + ${v2.totalBundledScriptFiles} script files** | 100% lazy |`,
-    `| Disk / Install Footprint | ${mb(base.diskBytes)} | **${mb(v2.diskBytes)}** | **${pctReduction(base.diskBytes, v2.diskBytes)}** |`,
+    `| Eager Skills in \`<skills>\` Catalog | ${base.eagerSkillCount} | **${current.eagerSkillCount}** (cap <= 20) | **${pctReduction(base.eagerSkillCount, current.eagerSkillCount)}** |`,
+    `| Skill Catalog Overhead (Turn 1) | ${base.skillCatalogTokens.toLocaleString()} tok | **${current.skillCatalogTokens.toLocaleString()} tok** | **${pctReduction(base.skillCatalogTokens, current.skillCatalogTokens)}** |`,
+    `| Eager Rules Overhead (Turn 1) | ${base.rulesTokens.toLocaleString()} tok | **${current.rulesTokens.toLocaleString()} tok** | **${pctReduction(base.rulesTokens, current.rulesTokens)}** |`,
+    `| Agent / Subagent Catalog (Turn 1) | ${base.agentCatalogTokens.toLocaleString()} tok | **${current.agentCatalogTokens.toLocaleString()} tok** | ${pctReduction(base.agentCatalogTokens, current.agentCatalogTokens)} |`,
+    `| **Total Eager Context (Turn 1)** | **${base.totalEagerTokens.toLocaleString()} tok** | **${current.totalEagerTokens.toLocaleString()} tok** | **${pctReduction(base.totalEagerTokens, current.totalEagerTokens)}** |`,
+    `| 10-Turn Session Eager Tax | ${(base.totalEagerTokens * 10).toLocaleString()} tok | **${(current.totalEagerTokens * 10).toLocaleString()} tok** | **-${(totalSavedTurn1 * 10).toLocaleString()} tok** |`,
+    `| 20-Turn Session Eager Tax | ${(base.totalEagerTokens * 20).toLocaleString()} tok | **${(current.totalEagerTokens * 20).toLocaleString()} tok** | **-${(totalSavedTurn1 * 20).toLocaleString()} tok** |`,
+    `| Native Sandboxed Subagents | ${base.nativeSandboxedSubagents} | **${current.nativeSandboxedSubagents}** | ${current.nativeSandboxedSubagents - base.nativeSandboxedSubagents >= 0 ? '+' : ''}${current.nativeSandboxedSubagents - base.nativeSandboxedSubagents} |`,
+    `| Compiled Agent Manifests (All Harnesses) | ${base.compiledAgentManifests} | **${current.compiledAgentManifests}** | **${pctReduction(base.compiledAgentManifests, current.compiledAgentManifests)}** |`,
+    `| Model Preset Mappings (8 Presets) | ${base.presetMappings} | **${current.presetMappings}** | **${pctReduction(base.presetMappings, current.presetMappings)}** |`,
+    `| Preserved Deep References + Helper Scripts | — | **${current.totalLazyReferenceFiles} refs + ${current.totalBundledScriptFiles} script files** | 100% lazy |`,
+    `| Disk / Install Footprint | ${mb(base.diskBytes)} | **${mb(current.diskBytes)}** | **${pctReduction(base.diskBytes, current.diskBytes)}** |`,
     '',
-    `> **On-Demand Payoff**: Loading 1 Router Skill + 2 deep \`references/*.md\` on a real task costs ~**${v2.typicalOnDemandTokens.toLocaleString()} tokens** once, while v1.8.0 pays **+${skillSavedTurn1.toLocaleString()} extra skill-catalog tokens on EVERY single turn** (break-even after **${Math.max(1, Math.ceil(v2.typicalOnDemandTokens / Math.max(1, skillSavedTurn1)))} turn(s)**).`,
+    `> **Skill Catalog Turn-1 Delta**: ${skillSavedTurn1 >= 0 ? `saves ${skillSavedTurn1.toLocaleString()}` : `adds ${Math.abs(skillSavedTurn1).toLocaleString()}`} tokens/turn.`,
     '',
     '## 2. Per-Squad Breakdown (Full 9 Squads)',
     '',
-    '| Squad | v1.8 Skills | v2.0 Router Skills | v1.8 Eager Tok | v2.0 Eager Tok | v2.0 Lazy Refs | v2.0 Helper Scripts |',
+    `| Squad | ${base.tag} Skills | Current Router Skills | ${base.tag} Eager Tok | Current Eager Tok | Lazy Refs | Helper Scripts |`,
     '|---|---:|---:|---:|---:|---:|---:|',
   ];
 
-  for (const [squadKey, v2s] of v2.perSquad.entries()) {
+  for (const [squadKey, curSquad] of current.perSquad.entries()) {
     const b = base.perSquadSkills.get(squadKey) || { count: 0, eagerChars: 0 };
     lines.push(
-      `| \`${squadKey}\` | ${b.count} | ${v2s.routerSkills} | ${estimateTokens(b.eagerChars).toLocaleString()} | ${estimateTokens(v2s.eagerChars).toLocaleString()} | ${v2s.referenceFiles} | ${v2s.scriptFiles} |`,
+      `| \`${squadKey}\` | ${b.count} | ${curSquad.routerSkills} | ${estimateTokens(b.eagerChars).toLocaleString()} | ${estimateTokens(curSquad.eagerChars).toLocaleString()} | ${curSquad.referenceFiles} | ${curSquad.scriptFiles} |`,
     );
   }
 
-  if (v2.agyValidate.available) {
+  if (current.agyValidate.available) {
     lines.push('');
-    lines.push(`## 3. Antigravity Native Validation (\`agy plugin validate\`)`);
+    lines.push('## 3. Antigravity Native Validation (`agy plugin validate`)');
     lines.push('');
-    lines.push(`- Result: **${v2.agyValidate.passed}/${v2.agyValidate.total} plugins PASSED**`);
-    if (v2.agyValidate.errors.length > 0) {
-      for (const e of v2.agyValidate.errors) lines.push(`- Error: \`${e}\``);
+    lines.push(`- Result: **${current.agyValidate.passed}/${current.agyValidate.total} plugins PASSED**`);
+    if (current.agyValidate.errors.length > 0) {
+      for (const e of current.agyValidate.errors) lines.push(`- Error: \`${e}\``);
     }
   }
 
@@ -355,18 +481,19 @@ function formatMarkdown(base, v2) {
 
 const opts = parseArgs(process.argv.slice(2));
 const base = measureBaseline(opts.baseline);
-const v2 = measureV2FullSquads();
+const current = measureCurrentFullSquads();
 
 const output = opts.json
   ? JSON.stringify(
       {
         baseline: { ...base, perSquadSkills: Object.fromEntries(base.perSquadSkills) },
-        v2: { ...v2, perSquad: Object.fromEntries(v2.perSquad) },
+        current: { ...current, perSquad: Object.fromEntries(current.perSquad) },
+        v2: { ...current, perSquad: Object.fromEntries(current.perSquad) },
       },
       null,
       2,
     )
-  : formatMarkdown(base, v2);
+  : formatMarkdown(base, current);
 
 if (opts.out) {
   mkdirSync(dirname(resolve(ROOT, opts.out)), { recursive: true });

@@ -1,0 +1,10 @@
+{
+  "id": "t08-devops-ci-yaml",
+  "domain": "devops-infra",
+  "expectedRouterSkill": "devops-expert",
+  "difficulty": "standard",
+  "runtime": "node",
+  "ownedPaths": ["deploy/"],
+  "prompt": "Harden deploy/Dockerfile and deploy/ci.yml: pin the Node base image tag (no :latest), add a non-root USER instruction and HEALTHCHECK in deploy/Dockerfile, and set minimal least-privilege `permissions: contents: read` with pinned checkout@v4 and `npm ci` in deploy/ci.yml.",
+  "testCommand": "node --test hidden-tests/t08.test.mjs"
+}

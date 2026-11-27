@@ -1,13 +1,13 @@
 ---
 name: designer-expert
 description: >-
-  Router skill for Web Frontend & UI/UX Design Squad (frontend, designer). Senior Frontend Engineer & UI/UX Designer for Next.js, React, Tailwind CSS v4, Shadcn, design systems, and Stitch/Pencil workflows.
+  Router skill for Web Frontend & UI/UX Design Squad. Pure Domain Skill Plugin for Next.js, React, Tailwind CSS v4, Shadcn, design systems, and Stitch/Pencil workflows.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # designer-expert
 
-Consolidated domain router for **Web Frontend & UI/UX Design Squad** (experts: `frontend`, `designer`).
+Consolidated domain router for **Web Frontend & UI/UX Design Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

@@ -1,13 +1,13 @@
 ---
 name: qa-security-expert
 description: >-
-  Router skill for SaaS Kit Core (Orchestration & Quality Gate) (tech-lead, pm, qa, security-auditor). 2-mode orchestration brain (saas-help, saas-mode), 13 lazy playbooks (incl. saas-swarm, automate-me, reflect, correct), Tech Lead, PM, QA, Security Auditor, multi-harness AgentShield hooks, and dynamic model presets.
+  Router skill for SaaS Kit Core (Orchestration & Quality Gate). 2-mode orchestration brain (saas-help, saas-mode), 13 lazy playbooks, 5 Core Role Agents (tech-lead, implementer, implementer-pro, qa, security-auditor), multi-harness AgentShield hooks, and dynamic model presets.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # qa-security-expert
 
-Consolidated domain router for **SaaS Kit Core (Orchestration & Quality Gate)** (experts: `tech-lead`, `pm`, `qa`, `security-auditor`).
+Consolidated domain router for **SaaS Kit Core (Orchestration & Quality Gate)** (core roles: `tech-lead`, `implementer`, `implementer-pro`, `qa`, `security-auditor`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

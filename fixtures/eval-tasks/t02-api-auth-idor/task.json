@@ -1,0 +1,10 @@
+{
+  "id": "t02-api-auth-idor",
+  "domain": "nestjs-backend",
+  "expectedRouterSkill": "nestjs-expert",
+  "difficulty": "standard",
+  "runtime": "node",
+  "ownedPaths": ["src/"],
+  "prompt": "Fix the multi-tenant IDOR vulnerability in src/projects-controller.mjs: getProjectById and deleteProject must verify the authenticated user's JWT tenantId (never trust body/query tenantId) and return status 403/404 when accessing another tenant's project.",
+  "testCommand": "node --test hidden-tests/t02.test.mjs"
+}

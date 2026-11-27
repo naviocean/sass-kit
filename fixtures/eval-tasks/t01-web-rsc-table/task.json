@@ -1,0 +1,10 @@
+{
+  "id": "t01-web-rsc-table",
+  "domain": "web-frontend",
+  "expectedRouterSkill": "frontend-expert",
+  "difficulty": "standard",
+  "runtime": "node",
+  "ownedPaths": ["src/"],
+  "prompt": "Fix the server data-loading waterfall and client filter helper in src/dashboard.mjs: fetchProjectSummary and fetchMetrics must execute concurrently via Promise.all, filterProjects must be immutable and handle empty/case-insensitive queries without mutating input arrays, and formatStatusBadge must return normalized { label, tone } with strict input validation.",
+  "testCommand": "node --test hidden-tests/t01.test.mjs"
+}

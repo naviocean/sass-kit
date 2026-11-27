@@ -68,21 +68,21 @@ Host summarizes the user's answers into a **Framed RFC Statement** (Problem Stat
 
 ---
 
-## Phase 2: Squad Summoning Matrix
+## Phase 2: Role & Domain Router Summoning Matrix
 
-Using the Framed RFC Statement, the Moderator summons **2 to 4 specialist agents** from the squad matrix:
+Using the Framed RFC Statement, the Moderator summons **2 to 4 role perspectives** (`implementer` / `implementer-pro` loaded with the domain's Router Skill, plus `qa`, `security-auditor`, and `tech-lead`):
 
-| Debate Domain | Summoned Attendees | Typical Tension / Conflict |
+| Debate Domain | Summoned Perspectives (Core Role + Router Skill) | Typical Tension / Conflict |
 |---|---|---|
-| **Backend Data & Persistence** (ORM, DB, Caching) | `tech-lead` (Host), `nestjs`, `devops`, `security-auditor` | Data integrity & type safety vs DB migration risk & connection scaling |
-| **Frontend Architecture** (SSR vs SPA, State, UI) | `tech-lead` (Host), `frontend`, `designer`, `qa` | DX & rich interactions vs bundle size, TTFB & testing complexity |
-| **High-Throughput / Systems** (Axum, Tokio, Tauri) | `tech-lead` (Host), `rustacean`, `devops`, `nestjs` | Extreme performance & memory safety vs team cognitive load & build times |
-| **Mobile & Cross-Platform** (Native, Sync, Storage) | `tech-lead` (Host), `mobile`, `frontend`, `nestjs` | Native responsiveness & offline-first sync vs cross-platform code sharing |
-| **AI Workflows & RAG** (LangGraph, Prompts, Evals) | `tech-lead` (Host), `ai-engineer`, `python-backend`, `devops` | Agentic flexibility & reasoning power vs token cost, latency & deterministic evals |
-| **Document & Export Pipelines** (PDF, DOCX, XLSX, PPTX) | `tech-lead` (Host), `document-specialist`, `python-backend`, `security-auditor` | Template fidelity & zero-LibreOffice constraints vs streaming latency & XML/XXE sanitization |
-| **Product Scope vs Dev Velocity** (MVP Feasibility) | `pm` (Host), `tech-lead`, `frontend`, `nestjs` | Time-to-market & rich UX vs technical debt & architectural rigidity |
+| **Backend Data & Persistence** | `tech-lead` (Host), `implementer` (`nestjs-expert`), `implementer` (`devops-expert`), `security-auditor` | Data integrity & type safety vs DB migration risk & connection scaling |
+| **Frontend Architecture** | `tech-lead` (Host), `implementer` (`frontend-expert`), `implementer` (`designer-expert`), `qa` | DX & rich interactions vs bundle size, TTFB & testing complexity |
+| **High-Throughput / Systems** | `tech-lead` (Host), `implementer-pro` (`rustacean-expert`), `implementer` (`devops-expert`), `implementer` (`nestjs-expert`) | Extreme performance & memory safety vs team cognitive load & build times |
+| **Mobile & Cross-Platform** | `tech-lead` (Host), `implementer` (`mobile-expert`), `implementer` (`frontend-expert`), `implementer` (`nestjs-expert`) | Native responsiveness & offline-first sync vs cross-platform code sharing |
+| **AI Workflows & RAG** | `tech-lead` (Host), `implementer-pro` (`ai-engineer-expert`), `implementer` (`python-backend-expert`), `implementer` (`devops-expert`) | Agentic flexibility & reasoning power vs token cost, latency & deterministic evals |
+| **Document & Export Pipelines** | `tech-lead` (Host), `implementer` (`document-specialist-expert`), `implementer` (`python-backend-expert`), `security-auditor` | Template fidelity & zero-LibreOffice constraints vs streaming latency & XML/XXE sanitization |
+| **Product Scope vs Dev Velocity** | `tech-lead` (Host), `implementer` (`frontend-expert`), `implementer` (`nestjs-expert`), `qa` | Time-to-market & rich UX vs technical debt & architectural rigidity |
 
-*User Override:* If user explicitly provides `--attendees agent1,agent2,...`, adhere strictly to user-specified attendees.
+*User Override:* If user explicitly provides `--attendees role1,role2,...`, adhere strictly to user-specified attendees.
 
 ---
 

@@ -220,3 +220,137 @@ test('pre-tool-guard --harness claude: parses tool_name/tool_input and exits 2 o
   });
   assert.equal(allowedRun.status, 0);
 });
+
+// ──────────────────────────────────────────────
+// Fail-Closed & Two-Tier Protected Paths Tests
+// ──────────────────────────────────────────────
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+
+test('pre-tool-guard CLI: fails closed on malformed JSON across all harnesses', () => {
+  const agyMalformed = spawnSync(process.execPath, [GUARD_SCRIPT, '--harness', 'antigravity'], {
+    input: '{malformed-json',
+    encoding: 'utf8',
+  });
+  assert.equal(agyMalformed.status, 0);
+  const agyOut = JSON.parse(agyMalformed.stdout);
+  assert.equal(agyOut.decision, 'deny');
+  assert.match(agyOut.reason, /fail-closed/i);
+
+  const claudeMalformed = spawnSync(process.execPath, [GUARD_SCRIPT, '--harness', 'claude'], {
+    input: '{malformed-json',
+    encoding: 'utf8',
+  });
+  assert.equal(claudeMalformed.status, 2);
+  assert.match(claudeMalformed.stderr, /fail-closed/i);
+
+  const genericMalformed = spawnSync(process.execPath, [GUARD_SCRIPT], {
+    input: '{malformed-json',
+    encoding: 'utf8',
+  });
+  assert.equal(genericMalformed.status, 1);
+  assert.match(genericMalformed.stderr, /fail-closed/i);
+});
+
+test('pre-tool-guard Tier-1 Protected Paths: hard-blocks workflows and guard hook, allows reads & env unlock', () => {
+  assert.equal(
+    checkToolInvocation('write_file', { Path: '.github/workflows/ci.yml' }, {}).blocked,
+    true,
+  );
+  assert.equal(
+    checkToolInvocation('edit_file', { Path: 'hooks/pre-tool-guard.mjs' }, {}).blocked,
+    true,
+  );
+  assert.equal(
+    checkToolInvocation('run_command', { CommandLine: 'echo bad >> .github/workflows/ci.yml' }, {}).blocked,
+    true,
+  );
+  assert.equal(
+    checkToolInvocation('run_command', { CommandLine: 'rm -f hooks/pre-tool-guard.mjs' }, {}).blocked,
+    true,
+  );
+
+  // Read-only shell inspection allowed
+  assert.equal(
+    checkToolInvocation('run_command', { CommandLine: 'cat .github/workflows/ci.yml' }, {}).blocked,
+    false,
+  );
+
+  // Env unlock allows explicit approval
+  assert.equal(
+    checkToolInvocation(
+      'write_file',
+      { Path: '.github/workflows/ci.yml' },
+      { SAAS_KIT_ALLOW_PROTECTED_PATHS: '.github/workflows' },
+    ).blocked,
+    false,
+  );
+  assert.equal(
+    checkToolInvocation(
+      'edit_file',
+      { Path: 'hooks/pre-tool-guard.mjs' },
+      { SAAS_KIT_ALLOW_PROTECTED_PATHS: '1' },
+    ).blocked,
+    false,
+  );
+});
+
+test('pre-tool-guard Tier-2 Protected Paths: allows new infra/migrations, blocks destructive ops & existing migration edits', () => {
+  const tmpDir = mkdtempSync(join(tmpdir(), 'saas-kit-mig-'));
+  try {
+    const migDir = join(tmpDir, 'prisma', 'migrations', '20260101_init');
+    mkdirSync(migDir, { recursive: true });
+    const existingSql = join(migDir, 'migration.sql');
+    writeFileSync(existingSql, 'CREATE TABLE users (id TEXT);');
+
+    // Non-destructive new files allowed
+    assert.equal(
+      checkToolInvocation('write_file', { Path: 'infra/main.tf' }, {}).blocked,
+      false,
+    );
+    assert.equal(
+      checkToolInvocation(
+        'write_file',
+        { Path: join(tmpDir, 'prisma', 'migrations', '20261127_new', 'migration.sql') },
+        {},
+      ).blocked,
+      false,
+    );
+
+    // Editing or writing over existing migration SQL blocked
+    assert.equal(
+      checkToolInvocation('write_file', { Path: existingSql }, {}).blocked,
+      true,
+    );
+    assert.equal(
+      checkToolInvocation('edit_file', { Path: 'prisma/migrations/20260101_init/migration.sql' }, {}).blocked,
+      true,
+    );
+
+    // Destructive shell/SQL blocked
+    assert.equal(
+      checkToolInvocation('run_command', { CommandLine: 'rm -rf infra/' }, {}).blocked,
+      true,
+    );
+    assert.equal(
+      checkToolInvocation('run_command', { CommandLine: 'npx prisma migrate reset --force' }, {}).blocked,
+      true,
+    );
+    assert.equal(
+      checkToolInvocation('run_command', { CommandLine: 'psql -c "DROP TABLE users;"' }, {}).blocked,
+      true,
+    );
+
+    // Env unlock works
+    assert.equal(
+      checkToolInvocation(
+        'edit_file',
+        { Path: existingSql },
+        { SAAS_KIT_ALLOW_PROTECTED_PATHS: 'prisma/migrations' },
+      ).blocked,
+      false,
+    );
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

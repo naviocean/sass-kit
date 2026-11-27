@@ -6,11 +6,15 @@
  * Intercepts tool calls before execution to protect against:
  * 1. Modifications to sensitive credential files (.env, private keys)
  * 2. High-risk destructive shell commands (rm -rf /, curl | bash, secret dumps)
+ * 3. Two-tier Protected Paths (Tier-1 hard-block: hooks/pre-tool-guard.mjs, .github/workflows/;
+ *    Tier-2 destructive-block: infra/, prisma/migrations/)
+ * 4. Fail-closed handling on malformed hook payloads
  *
  * Returns { blocked: boolean, reason?: string }
  */
 
-import { basename } from 'path';
+import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
 
 // Files that must never be created/modified by agents
 const BLOCKED_FILE_PATTERNS = [
@@ -44,6 +48,61 @@ const DANGEROUS_COMMAND_PATTERNS = [
     reason: 'Global read/write/execute permission (chmod 777) is blocked by AgentShield Runtime Guard',
   },
 ];
+
+// Tier-1 hard-blocked paths (require SAAS_KIT_ALLOW_PROTECTED_PATHS)
+const TIER1_PROTECTED_PATH_PATTERNS = [
+  /(?:^|\/)hooks\/pre-tool-guard\.mjs$/,
+  /(?:^|\/)\.github\/workflows(?:\/|$)/,
+];
+
+// Tier-2 destructive-blocked paths
+const TIER2_INFRA_MIGRATION_PATTERNS = [
+  /(?:^|\/)infra(?:\/|$)/,
+  /(?:^|\/)prisma\/migrations(?:\/|$)/,
+];
+
+const TIER2_EXISTING_MIGRATION_SQL = /(?:^|\/)prisma\/migrations\/.+\.sql$/i;
+
+const DESTRUCTIVE_DB_COMMAND_PATTERNS = [
+  /\bDROP\s+(?:TABLE|DATABASE|SCHEMA)\b/i,
+  /\bTRUNCATE\s+(?:TABLE\s+)?[a-zA-Z0-9_."]+/i,
+  /\bprisma\s+migrate\s+reset\b[^\n;&|]*--force\b/i,
+];
+
+const SHELL_MUTATION_OP_REGEX =
+  /(?:>>?|<<?\s*EOF|\btee\b|\bsed\s+-[a-zA-Z]*i|\bmv\b|\bcp\b|\brm\b|\bgit\s+rm\b|\bchmod\b|\bunlink\b|\btruncate\b)/i;
+
+const SHELL_DELETE_OP_REGEX = /(?:\brm\b|\bgit\s+rm\b|\bunlink\b)/i;
+
+function normalizePath(p) {
+  return String(p || '')
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '');
+}
+
+function extractFileTarget(toolArgs = {}) {
+  return (
+    toolArgs.TargetFile ||
+    toolArgs.targetFile ||
+    toolArgs.Path ||
+    toolArgs.path ||
+    toolArgs.filePath ||
+    toolArgs.file_path ||
+    toolArgs.file ||
+    ''
+  );
+}
+
+function extractCommandLine(toolArgs = {}) {
+  return (
+    toolArgs.CommandLine ||
+    toolArgs.commandLine ||
+    toolArgs.command ||
+    toolArgs.cmd ||
+    ''
+  );
+}
 
 /**
  * Strip `-m "..."` / `--message="..."` payloads from git commit commands
@@ -90,8 +149,7 @@ function checkGitSafety(cmd) {
 }
 
 /**
- * Scan shell command tokens (including subshells, utilities, and inline
- * interpreter snippets) for references to sensitive credential files.
+ * Scan shell command tokens for references to sensitive credential files.
  */
 function findSensitiveFileInCommand(cmd) {
   const sanitized = stripGitCommitMessages(cmd);
@@ -117,6 +175,132 @@ function findSensitiveFileInCommand(cmd) {
 }
 
 /**
+ * Check whether SAAS_KIT_ALLOW_PROTECTED_PATHS explicitly unlocks targetPath.
+ */
+export function isProtectedPathAllowed(targetPath, env = process.env) {
+  const raw = String(env?.SAAS_KIT_ALLOW_PROTECTED_PATHS || '').trim();
+  if (!raw) return false;
+  if (raw === '1' || raw.toLowerCase() === 'true') return true;
+
+  const normTarget = normalizePath(targetPath);
+  if (!normTarget) return false;
+
+  const allowedPrefixes = raw
+    .split(',')
+    .map((entry) => normalizePath(entry).replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  return allowedPrefixes.some((prefix) => {
+    const clean = prefix.replace(/^\/+/, '');
+    return (
+      normTarget === clean ||
+      normTarget.startsWith(`${clean}/`) ||
+      normTarget.includes(`/${clean}/`) ||
+      normTarget.endsWith(`/${clean}`)
+    );
+  });
+}
+
+function matchesAnyPattern(normPath, patterns) {
+  return patterns.some((re) => re.test(normPath));
+}
+
+function findMatchingPathTokenInCommand(cmd, patterns) {
+  const sanitized = stripGitCommitMessages(cmd);
+  const tokens = sanitized.split(/[\s"'`()[\]{},;<>|&=]+/);
+  for (const rawToken of tokens) {
+    if (!rawToken) continue;
+    const norm = normalizePath(rawToken.replace(/^@/, ''));
+    if (matchesAnyPattern(norm, patterns)) {
+      return norm;
+    }
+  }
+  return null;
+}
+
+/**
+ * Enforce Two-Tier Protected Paths policy across file write and shell tools.
+ */
+export function checkProtectedPaths(toolName, toolArgs = {}, env = process.env) {
+  const name = (toolName || '').toLowerCase();
+  const isFileWriteTool =
+    name.includes('write') ||
+    name.includes('replace') ||
+    name.includes('edit') ||
+    name.includes('append') ||
+    name.includes('create_file');
+
+  if (isFileWriteTool) {
+    const rawTarget = extractFileTarget(toolArgs);
+    const normTarget = normalizePath(rawTarget);
+    if (!normTarget) return { blocked: false };
+
+    if (matchesAnyPattern(normTarget, TIER1_PROTECTED_PATH_PATTERNS) && !isProtectedPathAllowed(normTarget, env)) {
+      return {
+        blocked: true,
+        reason: `Protected Path (Tier-1) "${normTarget}" requires explicit SAAS_KIT_ALLOW_PROTECTED_PATHS approval`,
+      };
+    }
+
+    if (TIER2_EXISTING_MIGRATION_SQL.test(normTarget)) {
+      const isEditOp = name.includes('edit') || name.includes('replace');
+      const fileExists = rawTarget && existsSync(rawTarget);
+      if ((isEditOp || fileExists) && !isProtectedPathAllowed(normTarget, env)) {
+        return {
+          blocked: true,
+          reason: `Protected Path (Tier-2) cannot modify existing migration "${normTarget}" without SAAS_KIT_ALLOW_PROTECTED_PATHS`,
+        };
+      }
+    }
+
+    return { blocked: false };
+  }
+
+  const isShellTool =
+    name.includes('command') ||
+    name.includes('bash') ||
+    name.includes('shell') ||
+    name.includes('exec');
+
+  if (isShellTool) {
+    const cmd = extractCommandLine(toolArgs);
+    if (typeof cmd !== 'string' || !cmd.trim()) return { blocked: false };
+
+    const sanitized = stripGitCommitMessages(cmd);
+
+    // Tier-1 shell mutations targeting hooks/pre-tool-guard.mjs or .github/workflows/
+    const tier1Target = findMatchingPathTokenInCommand(sanitized, TIER1_PROTECTED_PATH_PATTERNS);
+    if (tier1Target && SHELL_MUTATION_OP_REGEX.test(sanitized) && !isProtectedPathAllowed(tier1Target, env)) {
+      return {
+        blocked: true,
+        reason: `Protected Path (Tier-1) shell mutation on "${tier1Target}" requires SAAS_KIT_ALLOW_PROTECTED_PATHS`,
+      };
+    }
+
+    // Tier-2 destructive DB/Prisma commands
+    for (const pattern of DESTRUCTIVE_DB_COMMAND_PATTERNS) {
+      if (pattern.test(sanitized) && !isProtectedPathAllowed('prisma/migrations', env)) {
+        return {
+          blocked: true,
+          reason: 'Protected Path (Tier-2) destructive database/migration command blocked without SAAS_KIT_ALLOW_PROTECTED_PATHS',
+        };
+      }
+    }
+
+    // Tier-2 destructive file operations on infra/ or prisma/migrations/
+    const tier2Target = findMatchingPathTokenInCommand(sanitized, TIER2_INFRA_MIGRATION_PATTERNS);
+    if (tier2Target && SHELL_DELETE_OP_REGEX.test(sanitized) && !isProtectedPathAllowed(tier2Target, env)) {
+      return {
+        blocked: true,
+        reason: `Protected Path (Tier-2) destructive command on "${tier2Target}" requires SAAS_KIT_ALLOW_PROTECTED_PATHS`,
+      };
+    }
+  }
+
+  return { blocked: false };
+}
+
+/**
  * Check if a file path points to a sensitive credential file
  */
 export function isSensitiveFile(filePath) {
@@ -124,12 +308,10 @@ export function isSensitiveFile(filePath) {
 
   const fileName = basename(filePath.trim());
 
-  // Check if explicitly allowed (e.g. .env.example)
   for (const white of SAFE_FILE_WHITELIST) {
     if (white.test(fileName)) return false;
   }
 
-  // Check blocked patterns
   for (const pattern of BLOCKED_FILE_PATTERNS) {
     if (pattern.test(fileName)) return true;
   }
@@ -140,7 +322,7 @@ export function isSensitiveFile(filePath) {
 /**
  * Check a single tool invocation for security policy compliance
  */
-export function checkToolInvocation(toolName, toolArgs = {}) {
+export function checkToolInvocation(toolName, toolArgs = {}, env = process.env) {
   const name = (toolName || '').toLowerCase();
 
   // 1. File modification tools
@@ -152,15 +334,7 @@ export function checkToolInvocation(toolName, toolArgs = {}) {
     name.includes('create_file');
 
   if (isFileWriteTool) {
-    const target =
-      toolArgs.TargetFile ||
-      toolArgs.targetFile ||
-      toolArgs.Path ||
-      toolArgs.path ||
-      toolArgs.filePath ||
-      toolArgs.file_path ||
-      toolArgs.file;
-
+    const target = extractFileTarget(toolArgs);
     if (isSensitiveFile(target)) {
       return {
         blocked: true,
@@ -177,12 +351,7 @@ export function checkToolInvocation(toolName, toolArgs = {}) {
     name.includes('exec');
 
   if (isShellTool) {
-    const cmd =
-      toolArgs.CommandLine ||
-      toolArgs.commandLine ||
-      toolArgs.command ||
-      toolArgs.cmd;
-
+    const cmd = extractCommandLine(toolArgs);
     if (typeof cmd === 'string') {
       for (const dangerous of DANGEROUS_COMMAND_PATTERNS) {
         if (dangerous.regex.test(cmd)) {
@@ -208,6 +377,12 @@ export function checkToolInvocation(toolName, toolArgs = {}) {
     }
   }
 
+  // 3. Two-tier Protected Paths
+  const protectedVerdict = checkProtectedPaths(toolName, toolArgs, env);
+  if (protectedVerdict.blocked) {
+    return protectedVerdict;
+  }
+
   return { blocked: false };
 }
 
@@ -219,6 +394,20 @@ function parseHarnessArg(argv) {
     if (argv[i].startsWith('--harness=')) return argv[i].split('=')[1].toLowerCase();
   }
   return null;
+}
+
+function emitFailClosed(explicitHarness) {
+  const reason = 'AgentShield Runtime Guard fail-closed: malformed hook payload';
+  if (explicitHarness === 'antigravity') {
+    console.log(JSON.stringify({ decision: 'deny', reason }));
+    process.exit(0);
+  }
+  if (explicitHarness === 'claude') {
+    console.error(`🚨 ${reason}`);
+    process.exit(2);
+  }
+  console.error(`🚨 ${reason}`);
+  process.exit(1);
 }
 
 // ──────────────────────────────────────────────
@@ -279,10 +468,7 @@ if (process.argv[1] && process.argv[1].endsWith('pre-tool-guard.mjs')) {
       }
       process.exit(0);
     } catch {
-      if (explicitHarness === 'antigravity') {
-        console.log(JSON.stringify({ decision: 'allow' }));
-      }
-      process.exit(0);
+      emitFailClosed(explicitHarness);
     }
   });
 }

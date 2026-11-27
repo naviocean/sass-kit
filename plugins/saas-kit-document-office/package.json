@@ -1,14 +1,14 @@
 {
   "name": "@saas-kit/document-office",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
-  "description": "Senior Document Specialist for pure-Python/Node.js DOCX, XLSX, PPTX, PDF automation and local LaTeX/BibTeX compilation without LibreOffice.",
+  "description": "Pure Domain Skill Plugin for pure-Python/Node.js DOCX, XLSX, PPTX, PDF automation and local LaTeX/BibTeX compilation without LibreOffice.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/naviocean/sass-kit.git"
   },
   "peerDependencies": {
-    "@saas-kit/core": "^2.0.0"
+    "@saas-kit/core": "^3.0.0"
   }
 }

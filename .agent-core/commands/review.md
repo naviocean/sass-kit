@@ -36,10 +36,11 @@ Tech Lead + Security Auditor (parallel)
 
 Two-stage review (Superpowers pattern):
 
-**Stage 1 — Automated:**
-1. `gitnexus_impact({target, direction: "upstream", repo: "<current-repo>"})` — blast radius per change
-2. Scope check: Does diff match the assigned task? Scope creep = reject.
-3. Pattern check: New patterns without justification = reject.
+**Stage 1 — Automated (Merge Scope Gate):**
+1. `gitnexus_detect_changes({repo: "<current-repo>"})` and `git diff --name-only` — get diff summary and verify every worker change stays strictly inside its assigned `ownedPaths` and respects Protected Paths.
+2. `gitnexus_impact({target, direction: "upstream", repo: "<current-repo>"})` — blast radius per change.
+3. Scope check: Does diff match the assigned task? Out-of-scope edits = reject.
+4. Pattern check: New patterns without justification = reject.
 
 **Stage 2 — Deep & Code-Quality Audit:**
 - Read changed files. Evaluate against:

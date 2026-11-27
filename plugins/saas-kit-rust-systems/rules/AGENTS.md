@@ -1,11 +1,12 @@
 # Rust Systems & Desktop Squad (saas-kit-rust-systems)
 
-Prerequisite: `saas-kit-core` must be enabled.
+Pure Domain Skill Plugin — prerequisite: `saas-kit-core` must be enabled.
 
-## Registered Senior Experts
+## Router Skills
 
-- **`rustacean`** (Senior Rust Systems, Axum & Tauri v2 Engineer): owns `apps/desktop/`, `src-tauri/`, `crates/`
+- `skills/rustacean-expert/SKILL.md`
 
-## Domain Boundary
+## Domain Path Conventions
 
-Experts in this squad run with `enableSubagentTools: false` (DAG rule) and must only modify their declared owned paths.
+- Typical owned paths passed to `implementer` / `implementer-pro`: `apps/desktop/`, `src-tauri/`, `crates/`
+- Executed directly by the primary agent or by core `implementer` / `implementer-pro` workers with Merge Scope Gate verification.

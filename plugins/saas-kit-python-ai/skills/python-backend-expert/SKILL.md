@@ -1,13 +1,13 @@
 ---
 name: python-backend-expert
 description: >-
-  Router skill for Python & AI Engineering Squad (ai-engineer, python-backend). Senior AI Engineer & Python Backend Engineer for LangGraph, RAG, LLM evaluation, FastAPI microservices, and async Python workers.
+  Router skill for Python & AI Engineering Squad. Pure Domain Skill Plugin for LangGraph, RAG, LLM evaluation, FastAPI microservices, and async Python workers.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # python-backend-expert
 
-Consolidated domain router for **Python & AI Engineering Squad** (experts: `ai-engineer`, `python-backend`).
+Consolidated domain router for **Python & AI Engineering Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

@@ -12,7 +12,7 @@ const ROOT = join(__dirname, '..', '..');
 const BUILD_SCRIPT = join(ROOT, 'scripts', 'build-plugins.mjs');
 const PLUGINS_DIR = join(ROOT, 'plugins');
 
-test('build-plugins: compiles all 9 squad plugins and both marketplace manifests', () => {
+test('build-plugins: compiles all 9 squad plugins and both marketplace manifests at v3.0.0', () => {
   execFileSync(process.execPath, [BUILD_SCRIPT, '--clean'], { cwd: ROOT, encoding: 'utf8' });
 
   const expectedPlugins = [
@@ -37,28 +37,30 @@ test('build-plugins: compiles all 9 squad plugins and both marketplace manifests
     assert.ok(existsSync(join(dir, 'rules', 'AGENTS.md')), `Missing Antigravity rules/AGENTS.md in ${id}`);
 
     const agyManifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
+    assert.equal(agyManifest.version, '3.0.0');
     if (id === 'saas-kit-core') {
       assert.notEqual(agyManifest.disabled, true, 'saas-kit-core must be enabled by default');
     } else {
       assert.equal(agyManifest.disabled, true, `${id} must ship disabled: true by default`);
+      assert.equal(existsSync(join(dir, 'agents')), false, `${id} must NOT emit agents/`);
+      assert.equal(existsSync(join(dir, 'subagents')), false, `${id} must NOT emit subagents/`);
     }
   }
 
-  // Root marketplace manifests
   const claudeMarketplace = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
   const agyMarketplace = JSON.parse(readFileSync(join(ROOT, '.agents', 'plugins', 'marketplace.json'), 'utf8'));
   assert.equal(claudeMarketplace.plugins.length, 9);
   assert.equal(agyMarketplace.plugins.length, 9);
 });
 
-test('build-plugins: saas-kit-core includes both Antigravity root hooks.json and Claude hooks/hooks.json + 13 playbooks', () => {
+test('build-plugins: saas-kit-core includes Antigravity hooks.json, Claude hooks/hooks.json, and 13 playbooks', () => {
   const coreDir = join(PLUGINS_DIR, 'saas-kit-core');
-  assert.ok(existsSync(join(coreDir, 'hooks.json')), 'Antigravity native hooks.json must be at plugin root');
-  assert.ok(existsSync(join(coreDir, 'hooks', 'hooks.json')), 'Claude Code hooks/hooks.json must exist');
-  assert.ok(existsSync(join(coreDir, 'hooks', 'pre-tool-guard.mjs')), 'pre-tool-guard.mjs must be bundled');
-  assert.ok(existsSync(join(coreDir, '.mcp.json')), 'Claude .mcp.json must exist');
-  assert.ok(existsSync(join(coreDir, 'mcp_config.json')), 'Antigravity mcp_config.json must exist');
-  assert.ok(existsSync(join(coreDir, 'index.mjs')), 'OpenCode index.mjs entrypoint must exist');
+  assert.ok(existsSync(join(coreDir, 'hooks.json')));
+  assert.ok(existsSync(join(coreDir, 'hooks', 'hooks.json')));
+  assert.ok(existsSync(join(coreDir, 'hooks', 'pre-tool-guard.mjs')));
+  assert.ok(existsSync(join(coreDir, '.mcp.json')));
+  assert.ok(existsSync(join(coreDir, 'mcp_config.json')));
+  assert.ok(existsSync(join(coreDir, 'index.mjs')));
 
   const agyHooks = JSON.parse(readFileSync(join(coreDir, 'hooks.json'), 'utf8'));
   assert.ok(agyHooks['agentshield-pre-tool-guard']?.PreToolUse?.length > 0);
@@ -88,15 +90,19 @@ test('build-plugins: total eager SKILL.md across all 9 plugins is <= 20 with zer
   assert.ok(seen.size > 0 && seen.size <= 20, `Expected 1..20 total eager skills across all 9 plugins, got ${seen.size}`);
 });
 
-test('build-plugins: generates native Antigravity sandboxed subagents/*.json for all 14 Senior Experts', () => {
-  const foundExperts = new Map();
+test('build-plugins: generates exactly 5 native Antigravity sandboxed role subagents in saas-kit-core only', () => {
+  const foundRoles = new Map();
   for (const pluginId of readdirSync(PLUGINS_DIR)) {
     const subDir = join(PLUGINS_DIR, pluginId, 'subagents');
-    if (!existsSync(subDir)) continue;
+    if (pluginId !== 'saas-kit-core') {
+      assert.equal(existsSync(subDir), false, `${pluginId} must not contain subagents/`);
+      continue;
+    }
     for (const file of readdirSync(subDir)) {
       if (!file.endsWith('.json')) continue;
       const spec = JSON.parse(readFileSync(join(subDir, file), 'utf8'));
       assert.ok(spec.name && spec.role && spec.model && spec.workspace && spec.systemPrompt);
+      assert.match(spec.systemPrompt, /Mandatory Router Skill Protocol/);
       if (spec.name === 'tech-lead') {
         assert.equal(spec.enableSubagentTools, true);
       } else {
@@ -105,10 +111,13 @@ test('build-plugins: generates native Antigravity sandboxed subagents/*.json for
       if (spec.name === 'security-auditor') {
         assert.equal(spec.enableWriteTools, false, 'security-auditor must be read-only');
       }
-      foundExperts.set(spec.name, spec);
+      foundRoles.set(spec.name, spec);
     }
   }
-  assert.equal(foundExperts.size, 14, `Expected 14 native subagent JSON specs, got ${foundExperts.size}`);
+  assert.deepEqual(
+    [...foundRoles.keys()].sort(),
+    ['implementer', 'implementer-pro', 'qa', 'security-auditor', 'tech-lead'],
+  );
 });
 
 test('build-plugins: OpenCode saas-kit-core index.mjs exports working tool.execute.before & permission.ask hooks', async () => {
@@ -128,19 +137,17 @@ test('build-plugins: OpenCode saas-kit-core index.mjs exports working tool.execu
   assert.equal(permOut.status, 'deny');
 });
 
-test('build-plugins: bundles skill helper scripts and embeds Mandatory Router Skill Protocol in agents & subagents', () => {
-  // Helper scripts bundled for document-office skills
+test('build-plugins: bundles skill helper scripts and embeds Mandatory Router Skill Protocol in core roles', () => {
   for (const s of ['docx', 'xlsx', 'pptx', 'pdf', 'latex-paper-writing']) {
     const scriptsDir = join(PLUGINS_DIR, 'saas-kit-document-office', 'skills', 'document-specialist-expert', 'scripts', s);
     assert.ok(existsSync(scriptsDir), `Missing bundled scripts/ for ${s}`);
   }
 
-  // 2-hop Mandatory Router Skill Protocol embedded in both Markdown & JSON subagent
-  const nestMd = readFileSync(join(PLUGINS_DIR, 'saas-kit-nestjs-backend', 'agents', 'nestjs.md'), 'utf8');
-  const nestSub = JSON.parse(readFileSync(join(PLUGINS_DIR, 'saas-kit-nestjs-backend', 'subagents', 'nestjs.json'), 'utf8'));
-  assert.match(nestMd, /Mandatory Router Skill Protocol/);
-  assert.match(nestMd, /skills\/nestjs-expert\/SKILL\.md/);
-  assert.match(nestSub.systemPrompt, /skills\/nestjs-expert\/SKILL\.md/);
+  const implMd = readFileSync(join(PLUGINS_DIR, 'saas-kit-core', 'agents', 'implementer.md'), 'utf8');
+  const implSub = JSON.parse(readFileSync(join(PLUGINS_DIR, 'saas-kit-core', 'subagents', 'implementer.json'), 'utf8'));
+  assert.match(implMd, /Mandatory Router Skill Protocol/);
+  assert.match(implMd, /skills\/<domain>-expert\/SKILL\.md/);
+  assert.match(implSub.systemPrompt, /skills\/core-engineering\/SKILL\.md/);
 });
 
 test('build-plugins --check passes immediately after fresh build', () => {
@@ -159,7 +166,6 @@ test('build-plugins: explicit router split gives frontend-expert Tailwind/Respon
     assert.ok(existsSync(join(feRefsDir, expected)), `frontend-expert missing ${expected}`);
   }
 
-  // Companion directories & top-level files preserved
   const companionTargets = [
     join(PLUGINS_DIR, 'saas-kit-document-office', 'skills', 'document-specialist-expert', 'references', 'latex-paper-writing', 'references', 'writing-guide.md'),
     join(PLUGINS_DIR, 'saas-kit-devops-infra', 'skills', 'devops-expert', 'references', 'k8s-security-policies', 'assets', 'network-policy-template.yaml'),
@@ -172,7 +178,6 @@ test('build-plugins: explicit router split gives frontend-expert Tailwind/Respon
     assert.ok(existsSync(target), `Missing compiled companion file: ${target}`);
   }
 
-  // Rewritten links resolve inside compiled references
   const latexRef = readFileSync(
     join(PLUGINS_DIR, 'saas-kit-document-office', 'skills', 'document-specialist-expert', 'references', 'latex-paper-writing.md'),
     'utf8',

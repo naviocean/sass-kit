@@ -1,0 +1,10 @@
+{
+  "id": "t04-refactor-extract",
+  "domain": "core",
+  "expectedRouterSkill": "core-engineering",
+  "difficulty": "pro",
+  "runtime": "node",
+  "ownedPaths": ["src/"],
+  "prompt": "Refactor src/order-service.mjs to eliminate duplicated discount & tax calculation logic by extracting shared pure helper(s) into src/pricing.mjs while keeping src/order-service.mjs exports (priceStandardOrder, priceEnterpriseOrder) 100% backward-compatible and handling unknown tiers with an explicit error.",
+  "testCommand": "node --test hidden-tests/t04.test.mjs"
+}

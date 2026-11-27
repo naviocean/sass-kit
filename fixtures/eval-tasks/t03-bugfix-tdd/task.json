@@ -1,0 +1,10 @@
+{
+  "id": "t03-bugfix-tdd",
+  "domain": "core",
+  "expectedRouterSkill": "core-engineering",
+  "difficulty": "standard",
+  "runtime": "node",
+  "ownedPaths": ["src/"],
+  "prompt": "Fix the sliding-window rate limiter and invoice total calculation bugs in src/billing.mjs: allowRequest must evict expired timestamps accurately without off-by-one drift, and calculateInvoiceTotal must avoid floating-point drift by computing in integer cents and rejecting negative quantities.",
+  "testCommand": "node --test hidden-tests/t03.test.mjs"
+}

@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * Plugin & Marketplace Verifier (verify-plugins.mjs)
+ * Plugin & Marketplace Verifier (verify-plugins.mjs) — v3.0
  *
  * Validates all 9 compiled squad plugins under plugins/ and both root
  * marketplace catalogs (.claude-plugin/marketplace.json & .agents/plugins/marketplace.json).
+ *
+ * v3.0 invariants:
+ *   - saas-kit-core owns all 5 Role Agents (agents/*.md + subagents/*.json)
+ *   - 8 domain squads are Pure Domain Skill Plugins (0 agents/, 0 subagents/)
+ *   - Total eager SKILL.md <= 20 across all 9 plugins
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -17,6 +22,7 @@ const PLUGINS_DIR = join(ROOT, 'plugins');
 const CORE_DIR = join(ROOT, '.agent-core');
 
 const MAX_EAGER_SKILLS = 20;
+const EXPECTED_CORE_ROLES = ['tech-lead', 'implementer', 'implementer-pro', 'qa', 'security-auditor'];
 const EXPECTED_PLAYBOOKS = [
   'plan', 'build', 'review', 'ship', 'hotfix', 'meeting',
   'design', 'test', 'security', 'swarm', 'automate-me', 'reflect', 'correct',
@@ -32,6 +38,8 @@ function runVerification() {
   }
 
   const roster = JSON.parse(readFileSync(join(CORE_DIR, 'roster.json'), 'utf8'));
+  check(roster.version === '3.0.0', `roster.json version must be 3.0.0 (got ${roster.version})`);
+  check(Object.keys(roster.roles || {}).length === 5, 'roster.json must define exactly 5 core roles');
 
   // 1. Root Marketplace Manifests
   for (const rel of ['.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json']) {
@@ -41,13 +49,14 @@ function runVerification() {
       const m = JSON.parse(readFileSync(full, 'utf8'));
       check(Array.isArray(m.plugins) && m.plugins.length === 9, `${rel} must list 9 plugins`);
       for (const p of m.plugins || []) {
+        check(p.version === '3.0.0', `${rel}: plugin ${p.name} version must be 3.0.0`);
         const target = resolve(ROOT, p.source);
         check(existsSync(target), `${rel} points to missing source: ${p.source}`);
       }
     }
   }
 
-  // 2. Per-Plugin Manifests, Subagents DAG & Eager Skill Catalog Budget
+  // 2. Per-Plugin Manifests, Core 5 Role Subagents, Pure Domain Plugins & Eager Skill Budget
   const eagerSkills = new Map();
   const subagentsFound = new Set();
 
@@ -63,7 +72,11 @@ function runVerification() {
     check(existsSync(join(dir, 'rules', 'AGENTS.md')), `${squad.pluginId}: missing rules/AGENTS.md`);
 
     const agyManifest = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8'));
+    check(agyManifest.version === '3.0.0', `${squad.pluginId}: plugin.json version must be 3.0.0`);
+
     if (squadKey === 'core') {
+      const rulesBytes = Buffer.byteLength(readFileSync(join(dir, 'rules', 'AGENTS.md'), 'utf8'), 'utf8');
+      check(rulesBytes <= 24000, `saas-kit-core: rules/AGENTS.md (${rulesBytes} bytes) exceeds 24,000-byte Antigravity limit`);
       check(agyManifest.disabled !== true, 'saas-kit-core must not be disabled by default');
       check(existsSync(join(dir, 'hooks.json')), 'saas-kit-core: missing root Antigravity hooks.json');
       check(existsSync(join(dir, 'hooks', 'hooks.json')), 'saas-kit-core: missing Claude hooks/hooks.json');
@@ -78,44 +91,52 @@ function runVerification() {
           `saas-kit-core: missing lazy playbook references/${pb}.md`,
         );
       }
+
+      for (const roleName of EXPECTED_CORE_ROLES) {
+        const roleSpec = roster.roles[roleName];
+        const agentMdPath = join(dir, 'agents', `${roleName}.md`);
+        check(existsSync(agentMdPath), `saas-kit-core: missing agents/${roleName}.md`);
+        if (existsSync(agentMdPath)) {
+          const mdText = readFileSync(agentMdPath, 'utf8');
+          check(
+            mdText.includes('Mandatory Router Skill Protocol'),
+            `saas-kit-core: agents/${roleName}.md missing Mandatory Router Skill Protocol`,
+          );
+        }
+
+        const subPath = join(dir, 'subagents', `${roleName}.json`);
+        check(existsSync(subPath), `saas-kit-core: missing subagents/${roleName}.json`);
+        if (existsSync(subPath)) {
+          const spec = JSON.parse(readFileSync(subPath, 'utf8'));
+          subagentsFound.add(spec.name);
+          check(Boolean(spec.name && spec.role && spec.model && spec.workspace && spec.systemPrompt), `${subPath}: incomplete schema`);
+          check(
+            spec.systemPrompt.includes('Mandatory Router Skill Protocol'),
+            `${subPath}: missing Mandatory Router Skill Protocol`,
+          );
+          if (roleSpec.routerSkill !== 'dynamic') {
+            check(
+              spec.systemPrompt.includes(`skills/${roleSpec.routerSkill}/SKILL.md`),
+              `${subPath}: missing routerSkill ${roleSpec.routerSkill}`,
+            );
+          }
+          if (roleName === 'tech-lead') {
+            check(spec.enableSubagentTools === true, 'tech-lead must have enableSubagentTools: true');
+          } else {
+            check(spec.enableSubagentTools === false, `${roleName} must have enableSubagentTools: false (DAG rule)`);
+          }
+          if (roleName === 'security-auditor') {
+            check(spec.enableWriteTools === false, 'security-auditor must have enableWriteTools: false');
+          }
+        }
+      }
     } else {
       check(agyManifest.disabled === true, `${squad.pluginId}: domain squad must ship disabled: true by default`);
+      check(squad.pureSkillPlugin === true, `${squad.pluginId}: roster.squads.${squadKey} must set pureSkillPlugin: true`);
+      check(!existsSync(join(dir, 'agents')), `${squad.pluginId}: pure domain plugin must NOT emit agents/`);
+      check(!existsSync(join(dir, 'subagents')), `${squad.pluginId}: pure domain plugin must NOT emit subagents/`);
     }
 
-    // Check agents & native subagents
-    for (const agentName of squad.agents) {
-      const expert = roster.experts[agentName];
-      const agentMdPath = join(dir, 'agents', `${agentName}.md`);
-      check(existsSync(agentMdPath), `${squad.pluginId}: missing agents/${agentName}.md`);
-      if (existsSync(agentMdPath)) {
-        const mdText = readFileSync(agentMdPath, 'utf8');
-        check(
-          mdText.includes(`skills/${expert.routerSkill}/SKILL.md`),
-          `${squad.pluginId}: agents/${agentName}.md missing Mandatory Router Skill Protocol for ${expert.routerSkill}`,
-        );
-      }
-      const subPath = join(dir, 'subagents', `${agentName}.json`);
-      check(existsSync(subPath), `${squad.pluginId}: missing subagents/${agentName}.json`);
-      if (existsSync(subPath)) {
-        const spec = JSON.parse(readFileSync(subPath, 'utf8'));
-        subagentsFound.add(spec.name);
-        check(Boolean(spec.name && spec.role && spec.model && spec.workspace && spec.systemPrompt), `${subPath}: incomplete schema`);
-        check(
-          spec.systemPrompt.includes(`skills/${expert.routerSkill}/SKILL.md`),
-          `${subPath}: missing Mandatory Router Skill Protocol for ${expert.routerSkill}`,
-        );
-        if (agentName === 'tech-lead') {
-          check(spec.enableSubagentTools === true, 'tech-lead must have enableSubagentTools: true');
-        } else {
-          check(spec.enableSubagentTools === false, `${agentName} must have enableSubagentTools: false (DAG rule)`);
-        }
-        if (agentName === 'security-auditor') {
-          check(spec.enableWriteTools === false, 'security-auditor must have enableWriteTools: false');
-        }
-      }
-    }
-
-    // Verify bundled skill helper scripts for key tool-backed squads
     if (squadKey === 'document-office') {
       for (const toolSkill of ['docx', 'xlsx', 'pptx', 'pdf', 'latex-paper-writing']) {
         check(
@@ -125,7 +146,6 @@ function runVerification() {
       }
     }
 
-    // Count eager skills
     const skillsDir = join(dir, 'skills');
     if (existsSync(skillsDir)) {
       for (const skillName of readdirSync(skillsDir)) {
@@ -136,7 +156,7 @@ function runVerification() {
     }
   }
 
-  check(subagentsFound.size === 14, `Expected 14 Senior Expert subagents across plugins, found ${subagentsFound.size}`);
+  check(subagentsFound.size === 5, `Expected 5 core role subagents in saas-kit-core, found ${subagentsFound.size}`);
   check(
     eagerSkills.size > 0 && eagerSkills.size <= MAX_EAGER_SKILLS,
     `Eager skill catalog overflow: ${eagerSkills.size} > ${MAX_EAGER_SKILLS}`,
@@ -148,7 +168,7 @@ function runVerification() {
     process.exit(1);
   }
 
-  console.log(`✔ All ${checks} plugin verification checks passed (9 plugins, 14 subagents, ${eagerSkills.size} eager skills <= ${MAX_EAGER_SKILLS})`);
+  console.log(`✔ All ${checks} plugin verification checks passed (9 plugins, 5 core role subagents, 8 pure domain skill plugins, ${eagerSkills.size} eager skills <= ${MAX_EAGER_SKILLS})`);
 }
 
 runVerification();

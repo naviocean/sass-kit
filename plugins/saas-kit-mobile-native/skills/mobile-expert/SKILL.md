@@ -1,13 +1,13 @@
 ---
 name: mobile-expert
 description: >-
-  Router skill for Bare React Native & Mobile Squad (mobile). Senior Mobile Engineer for React Native New Architecture (Fabric/TurboModules), Reanimated, FlashList, iOS/Android native bridging, and Fastlane.
+  Router skill for Bare React Native & Mobile Squad. Pure Domain Skill Plugin for React Native New Architecture (Fabric/TurboModules), Reanimated, FlashList, iOS/Android native bridging, and Fastlane.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # mobile-expert
 
-Consolidated domain router for **Bare React Native & Mobile Squad** (experts: `mobile`).
+Consolidated domain router for **Bare React Native & Mobile Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 

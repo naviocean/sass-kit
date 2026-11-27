@@ -1,13 +1,13 @@
 ---
 name: ai-engineer-expert
 description: >-
-  Router skill for Python & AI Engineering Squad (ai-engineer, python-backend). Senior AI Engineer & Python Backend Engineer for LangGraph, RAG, LLM evaluation, FastAPI microservices, and async Python workers.
+  Router skill for Python & AI Engineering Squad. Pure Domain Skill Plugin for LangGraph, RAG, LLM evaluation, FastAPI microservices, and async Python workers.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # ai-engineer-expert
 
-Consolidated domain router for **Python & AI Engineering Squad** (experts: `ai-engineer`, `python-backend`).
+Consolidated domain router for **Python & AI Engineering Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 > **Shared Python Core**: For `async-python-patterns`, `python-type-safety`, `python-testing-patterns`, `python-error-handling`, `python-observability`, `python-resilience`, and `python-code-style`, also read `../python-backend-expert/SKILL.md` in this same `saas-kit-python-ai` plugin.
 

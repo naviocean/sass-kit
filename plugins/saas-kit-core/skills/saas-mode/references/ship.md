@@ -98,9 +98,9 @@ After `/ship`:
 
 ## Deployment & Release
 
-After Tech Lead approval, hand off to `devops` agent to execute release pipeline:
+After Tech Lead approval, execute release pipeline using `devops-expert` Router Skill (`implementer` or primary agent):
 1. Build and tag production container images (`Dockerfile`).
-2. Run database migrations with zero-downtime strategy.
+2. Run database migrations with zero-downtime strategy (respecting Tier-2 Protected Paths guardrails).
 3. Deploy manifests to staging/production clusters (`k8s/`, `terraform/`).
 4. Verify Prometheus / Grafana health check and SLO error budget.
 

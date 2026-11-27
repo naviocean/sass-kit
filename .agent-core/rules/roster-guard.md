@@ -1,34 +1,31 @@
 # Roster Guard — Zero Ad-Hoc Subagents (MANDATORY)
 
-Every multi-agent delegation in `saas-kit` MUST obey this rule without exception.
+Every multi-agent delegation in `saas-kit` v3.0 MUST obey this rule without exception.
 
-## 1. Strict Senior Expert Roster
+## 1. Strict 5 Core Role Agents
 
 - **NEVER invent, improvise, or spawn ad-hoc custom subagents** (e.g., `general-coder`, `worker-1`, `rust-helper`, `api-fixer`).
-- Every delegated subagent MUST match one of the **14 pre-defined Senior Experts** in `roster.json`:
-  - **Core (`saas-kit-core`)**: `tech-lead`, `pm`, `qa`, `security-auditor`
-  - **Web Frontend (`saas-kit-web-frontend`)**: `frontend`, `designer`
-  - **NestJS Backend (`saas-kit-nestjs-backend`)**: `nestjs`
-  - **Python & AI (`saas-kit-python-ai`)**: `ai-engineer`, `python-backend`
-  - **Rust Systems (`saas-kit-rust-systems`)**: `rustacean`
-  - **Mobile Native (`saas-kit-mobile-native`)**: `mobile`
-  - **Swift macOS (`saas-kit-swift-macos`)**: `swift-macos`
-  - **DevOps & SRE (`saas-kit-devops-infra`)**: `devops`
-  - **Document & Office (`saas-kit-document-office`)**: `document-specialist`
+- Every delegated subagent MUST be one of the **5 Core Role Agents** defined in `roster.json` (`saas-kit-core`):
+  - **`tech-lead`**: Staff Tech Lead & Multi-Agent Orchestrator (`pro`/`opus`, `enableSubagentTools: true`, `workspace: inherit`) — owns `/plan`, `/meeting`, architecture decisions, Merge Scope Gate, and final approval.
+  - **`implementer`**: Standard Isolated Implementation Worker (`flash`/`sonnet`, `enableSubagentTools: false`, `workspace: branch`) — receives `routerSkill` + disjoint `ownedPaths` dynamically per task.
+  - **`implementer-pro`**: Principal Systems, AI & Deep Refactoring Worker (`pro`/`opus`, `enableSubagentTools: false`, `workspace: branch`) — used for Rust systems, AI/LangGraph pipelines, and complex cross-module refactors.
+  - **`qa`**: Senior QA & Runtime Verification Engineer (`flash`/`sonnet`, `enableSubagentTools: false`, `workspace: branch`) — owns `tests/`, `e2e/`, `docs/verification/`.
+  - **`security-auditor`**: Principal Security Auditor (`pro`/`sonnet`, `enableWriteTools: false`, `enableSubagentTools: false`, `workspace: inherit`) — read-only gatekeeper.
+- All 8 domain squads (`web-frontend`, `nestjs-backend`, `python-ai`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, `document-office`) are **Pure Domain Skill Plugins** loaded by the primary agent or by `implementer` / `implementer-pro`.
 
-## 2. Missing Squad Protocol (Halt, Do Not Improvise)
+## 2. Missing Squad Protocol (Router Skill Check — Halt, Do Not Improvise)
 
-If a task requires a Senior Expert whose squad plugin is NOT installed or NOT enabled in the current workspace:
+Before dispatching or executing domain work, verify that the required **Domain Router Skill** (`skills/<domain>-expert/SKILL.md`, e.g. `frontend-expert`, `nestjs-expert`, `rustacean-expert`) is present in the session's active skill catalog:
 
-1. **STOP** before dispatching that domain slice.
-2. Report which Senior Expert is needed and print the exact 1-line install/enable command for the user's harness:
+1. **STOP** if the required Domain Router Skill is missing or its squad plugin is disabled.
+2. Print the exact 1-line install/enable command for the user's harness:
    - **Claude Code**: `/plugin install <pluginId>@saas-kit`
    - **Antigravity**: `agy plugin install https://github.com/naviocean/sass-kit --plugin <pluginId>` (or enable `<pluginId>` in workspace `config.json`)
    - **OpenCode**: add `"<pluginId>"` to `opencode.json` `"plugin"` array
-3. Wait for the user to install/enable the squad plugin (or explicitly authorize a fallback).
+3. Wait for the user to enable the squad plugin (or explicitly authorize a fallback).
 
-## 3. Roster-Locked Parallel Dispatch & DAG Rule
+## 3. Role-Locked Parallel Dispatch, DAG & Merge Scope Gate
 
-- **DAG Enforcement**: Only `tech-lead` (or the root coordinator running `/saas-mode` / `/saas-swarm`) may spawn subagents. All 13 other Senior Experts run with `enableSubagentTools: false` and MUST NOT spawn nested workers.
-- **Domain Ownership Lock**: Parallel workers MUST touch only their declared `ownedPaths` in `roster.json` and run in isolated branches/worktrees (`workspace: "branch"`).
-- **Convergence Gate**: After parallel workers finish, `tech-lead` MUST run `gitnexus_detect_changes` (when indexed), dispatch `qa` for verification, and dispatch read-only `security-auditor` before declaring completion.
+- **DAG Enforcement**: Only `tech-lead` (or the root coordinator running `/saas-mode` / `/saas-swarm`) may spawn subagents. The other 4 core roles run with `enableSubagentTools: false` and MUST NOT spawn nested workers.
+- **Disjoint Task Ownership & Isolation**: Every parallel `implementer` / `implementer-pro` / `qa` worker receives explicit `routerSkill` and disjoint `ownedPaths`, executing in an isolated branch/worktree (`workspace: "branch"`).
+- **Mandatory Merge Scope Gate**: Before merging any worker branch, `tech-lead` MUST inspect `git diff --name-only` and run `gitnexus_detect_changes` (when indexed) to verify zero out-of-scope edits, followed by `qa` verification and read-only `security-auditor` gating.

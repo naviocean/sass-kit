@@ -10,32 +10,14 @@
         "gpt-5-luna"
       ]
     },
-    "pm": {
+    "implementer": {
+      "model": "gpt-5-luna",
+      "fallback": [
+        "gpt-5-sol"
+      ]
+    },
+    "implementer-pro": {
       "model": "gpt-5-sol",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "designer": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "frontend": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "nestjs": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "rustacean": {
-      "model": "gpt-5-luna",
       "fallback": [
         "gpt-5-luna"
       ]
@@ -43,47 +25,11 @@
     "qa": {
       "model": "gpt-5-luna",
       "fallback": [
-        "gpt-5-luna"
+        "gpt-5-sol"
       ]
     },
     "security-auditor": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "ai-engineer": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "python-backend": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "devops": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "mobile": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "swift-macos": {
-      "model": "gpt-5-luna",
-      "fallback": [
-        "gpt-5-luna"
-      ]
-    },
-    "document-specialist": {
-      "model": "gpt-5-luna",
+      "model": "gpt-5-sol",
       "fallback": [
         "gpt-5-luna"
       ]

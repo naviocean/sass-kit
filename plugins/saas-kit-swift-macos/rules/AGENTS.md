@@ -1,11 +1,12 @@
 # Native macOS & Apple Systems Squad (saas-kit-swift-macos)
 
-Prerequisite: `saas-kit-core` must be enabled.
+Pure Domain Skill Plugin — prerequisite: `saas-kit-core` must be enabled.
 
-## Registered Senior Experts
+## Router Skills
 
-- **`swift-macos`** (Senior Native macOS, Swift 6 & SwiftUI Engineer): owns `apps/macos/`, `apps/desktop-swift/`
+- `skills/swift-macos-expert/SKILL.md`
 
-## Domain Boundary
+## Domain Path Conventions
 
-Experts in this squad run with `enableSubagentTools: false` (DAG rule) and must only modify their declared owned paths.
+- Typical owned paths passed to `implementer` / `implementer-pro`: `apps/macos/`, `apps/desktop-swift/`
+- Executed directly by the primary agent or by core `implementer` / `implementer-pro` workers with Merge Scope Gate verification.

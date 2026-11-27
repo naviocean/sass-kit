@@ -7,22 +7,22 @@ Socratic planning session. Right-sized planning pipeline:
 
 **HARD-GATE:** For Size L/XL, PM interview begins BEFORE any spec work. Skipping the interview = invalid spec.
 
-## Execution Mode: Subagent Pipeline (Sequential)
+## Execution Mode: Sequential (Tech Lead + Optional Design Pass)
 
 | Phase | Mode | Why |
 |---|---|---|
 | Phase 0: Context Check | (orchestrator) | Avoid redoing prior planning on existing specs |
-| Phase 1: PM Interview | **Subagent** (PM) | Socratic questions need focused context, no other agents in scope |
-| Phase 2: PM Spec | **Subagent** (PM) | Same agent continues — preserves interview context |
-| Phase 3: Designer UI/UX | **Subagent** (Designer) | Receives PM spec, handoff via file |
-| Phase 4: Tech Lead Architecture | **Subagent** (Tech Lead) | Receives both, handoff via file |
+| Phase 1: Socratic Interview | **Tech Lead** | Ask 5-7 targeted questions one at a time to lock scope |
+| Phase 2: PRD Spec | **Tech Lead** | Write PRD using `prd-template.md` preserving interview context |
+| Phase 3: UI/UX Design | **implementer** (`designer-expert`) | Receives PRD spec (UI features only), writes design doc |
+| Phase 4: Architecture Plan | **Tech Lead** | Synthesizes PRD + Design into executable plan with `routerSkill` & `ownedPaths` |
 
 Pipeline (not parallel) because each phase's output is the next phase's input. Parallelism here would produce contradictions.
 
 ## Agent Flow
 
 ```
-PM → Designer → Tech Lead
+Tech Lead (Interview + PRD) → [Optional: implementer + designer-expert] → Tech Lead (Architecture Plan)
 ```
 
 ## Phase 0: Context Check (avoid redoing planning)

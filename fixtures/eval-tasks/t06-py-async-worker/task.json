@@ -1,0 +1,10 @@
+{
+  "id": "t06-py-async-worker",
+  "domain": "python-ai",
+  "expectedRouterSkill": "python-backend-expert",
+  "difficulty": "standard",
+  "runtime": "python",
+  "ownedPaths": ["worker.py"],
+  "prompt": "Fix worker.py (Python 3 stdlib asyncio) so run_with_retry retries transient RuntimeError failures up to max_retries using async asyncio.sleep (never blocking time.sleep), enforces per-attempt timeout_sec via asyncio.wait_for, and preserves ValueError without retrying.",
+  "testCommand": "python3 -m unittest discover -s hidden-tests -p 'test_*.py'"
+}

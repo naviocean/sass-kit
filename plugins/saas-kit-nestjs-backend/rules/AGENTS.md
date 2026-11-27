@@ -1,11 +1,12 @@
 # NestJS & TypeScript Backend Squad (saas-kit-nestjs-backend)
 
-Prerequisite: `saas-kit-core` must be enabled.
+Pure Domain Skill Plugin — prerequisite: `saas-kit-core` must be enabled.
 
-## Registered Senior Experts
+## Router Skills
 
-- **`nestjs`** (Senior NestJS, Prisma & PostgreSQL Backend Engineer): owns `apps/api/`, `prisma/`
+- `skills/nestjs-expert/SKILL.md`
 
-## Domain Boundary
+## Domain Path Conventions
 
-Experts in this squad run with `enableSubagentTools: false` (DAG rule) and must only modify their declared owned paths.
+- Typical owned paths passed to `implementer` / `implementer-pro`: `apps/api/`, `prisma/`, `libs/shared/types/`
+- Executed directly by the primary agent or by core `implementer` / `implementer-pro` workers with Merge Scope Gate verification.

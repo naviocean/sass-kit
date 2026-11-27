@@ -1,13 +1,13 @@
 ---
 name: nestjs-expert
 description: >-
-  Router skill for NestJS & TypeScript Backend Squad (nestjs). Senior NestJS Backend Engineer for NestJS architecture, Prisma ORM, PostgreSQL schema design, JWT auth, and OpenAPI REST/GraphQL.
+  Router skill for NestJS & TypeScript Backend Squad. Pure Domain Skill Plugin for NestJS architecture, Prisma ORM, PostgreSQL schema design, JWT auth, and OpenAPI REST/GraphQL.
   Loads deep domain guides lazily from references/ on demand to keep context lean.
 ---
 
 # nestjs-expert
 
-Consolidated domain router for **NestJS & TypeScript Backend Squad** (experts: `nestjs`).
+Consolidated domain router for **NestJS & TypeScript Backend Squad** (Pure Domain Skill Plugin — executed by primary agent or core `implementer`/`implementer-pro`).
 
 **MANDATORY**: Before writing code or giving domain advice, read the matching reference file(s) below (and use bundled helper scripts where listed):
 
