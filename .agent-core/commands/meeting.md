@@ -7,7 +7,7 @@ Do NOT use for: Routine bugfixes (use `/hotfix`), standard feature planning with
 
 **HARD-GATES:**
 1. **Socratic Framing First:** The Host MUST interview the user with 1 to 3 targeted clarifying questions **ONE AT A TIME** before opening the floor. Never batch questions. Debates without clarified constraints are invalid.
-2. **Bounded Attendance:** Maximum 3 to 4 specialist agents summoned per meeting (plus Moderator). Never run an all-hands meeting across all 14 agents.
+2. **Bounded Attendance:** Maximum 3 to 4 specialist perspectives summoned per meeting (plus Moderator). Never run an all-hands meeting across every domain squad.
 3. **Bounded Rounds:** Maximum 2 debate rounds (Round 1: Opening Proposals, Round 2: Adversarial Critique) before Moderator synthesis (Round 3) to prevent token exhaustion and circular arguments.
 4. **Mandatory Devil's Advocate:** At least one summoned agent MUST explicitly challenge the leading proposal with worst-case failure modes, security attack vectors, and operational complexity. "Yes-man" echo chambers are strictly forbidden.
 5. **Binding ADR Output:** Every meeting MUST conclude with a formal ADR in `docs/adr/ADR-{YYYYMMDD}-{slug}.md` using `adr-template.md` and be recorded into `.agent-memory/decisions.md`.
@@ -17,11 +17,11 @@ Do NOT use for: Routine bugfixes (use `/hotfix`), standard feature planning with
 | Phase | Mode | Role | Why |
 |---|---|---|---|
 | Phase 0: Context & Prior Decisions | (orchestrator) | Moderator | Check existing ADRs, memory, and code impact to prevent redundant debates |
-| Phase 1: Socratic Framing Interview | **Subagent** (Tech Lead / PM) | Host ↔ User | Ask 1 to 3 targeted questions ONE AT A TIME to lock down scale, budget, and trade-off priorities |
-| Phase 2: Squad Summoning | **Subagent** (Tech Lead / PM) | Moderator | Select 2 to 4 relevant specialist agents based on clarified constraints |
-| Phase 3: Round 1 — Opening Proposals | **Subagents** (Specialists) | Council | Each specialist articulates their optimal solution through their domain lens |
-| Phase 4: Round 2 — Adversarial Critique | **Subagents** (Specialists) | Devil's Advocates | Cross-examination: poke holes in rival proposals, highlight risks & trade-offs |
-| Phase 5: Round 3 — Synthesis & Verdict | **Subagent** (Tech Lead / PM) | Moderator / Judge | Formulate trade-off matrix, deliver definitive verdict, or propose binary A/B vote |
+| Phase 1: Socratic Framing Interview | **Subagent** (`tech-lead`) | Host ↔ User | Ask 1 to 3 targeted questions ONE AT A TIME to lock down scale, budget, and trade-off priorities |
+| Phase 2: Squad Summoning | **Subagent** (`tech-lead`) | Moderator | Select 2 to 4 relevant specialist perspectives based on clarified constraints |
+| Phase 3: Round 1 — Opening Proposals | **Subagents** (Core Roles + Router Skills) | Council | Each specialist articulates their optimal solution through their domain lens |
+| Phase 4: Round 2 — Adversarial Critique | **Subagents** (Core Roles + Router Skills) | Devil's Advocates | Cross-examination: poke holes in rival proposals, highlight risks & trade-offs |
+| Phase 5: Round 3 — Synthesis & Verdict | **Subagent** (`tech-lead`) | Moderator / Judge | Formulate trade-off matrix, deliver definitive verdict, or propose binary A/B vote |
 | Phase 6: ADR Generation & Memory | (orchestrator) | Scribe | Write formal ADR to `docs/adr/` and persist decision to `.agent-memory/decisions.md` |
 
 Pipeline flow:
@@ -46,7 +46,7 @@ Context Check → Socratic Framing (1-by-1) → Squad Summoning → Round 1 (Pro
 
 ## Phase 1: Host — Socratic Framing Interview (One Question at a Time)
 
-Before summoning specialist agents, the Host (`tech-lead` for engineering/architecture questions, `pm` for product scope & prioritization trade-offs) interviews the user to establish real-world boundaries:
+Before summoning specialist perspectives, the Host (`tech-lead`) interviews the user to establish real-world boundaries:
 
 - Ask **1 to 3 clarifying questions, ONE AT A TIME** (Superpowers style).
 - **Wait for user response between each question. Do NOT batch questions.**
@@ -75,6 +75,7 @@ Using the Framed RFC Statement, the Moderator summons **2 to 4 role perspectives
 | Debate Domain | Summoned Perspectives (Core Role + Router Skill) | Typical Tension / Conflict |
 |---|---|---|
 | **Backend Data & Persistence** | `tech-lead` (Host), `implementer` (`nestjs-expert`), `implementer` (`devops-expert`), `security-auditor` | Data integrity & type safety vs DB migration risk & connection scaling |
+| **Go Backend & gRPC Services** | `tech-lead` (Host), `implementer` (`golang-expert`), `implementer` (`devops-expert`), `security-auditor` | Simplicity, `pgx`/`sqlc` performance & goroutine lifecycle vs abstraction ergonomics |
 | **Frontend Architecture** | `tech-lead` (Host), `implementer` (`frontend-expert`), `implementer` (`designer-expert`), `qa` | DX & rich interactions vs bundle size, TTFB & testing complexity |
 | **High-Throughput / Systems** | `tech-lead` (Host), `implementer-pro` (`rustacean-expert`), `implementer` (`devops-expert`), `implementer` (`nestjs-expert`) | Extreme performance & memory safety vs team cognitive load & build times |
 | **Mobile & Cross-Platform** | `tech-lead` (Host), `implementer` (`mobile-expert`), `implementer` (`frontend-expert`), `implementer` (`nestjs-expert`) | Native responsiveness & offline-first sync vs cross-platform code sharing |
@@ -108,9 +109,9 @@ Each summoned agent provides their structured standpoint grounded in the user's 
 To eliminate LLM agreeableness ("Yes-man bias"), every agent is required to act as a **Devil's Advocate** against competing approaches using domain-specific stress tests:
 
 - **`security-auditor`**: *Where are the new attack vectors? How does this impact auth, secrets, or data exfiltration?*
-- **`devops`**: *What is the Day-2 operational overhead? How does it fail under network partition, high load, or memory leaks?*
+- **`implementer` (`devops-expert`)**: *What is the Day-2 operational overhead? How does it fail under network partition, high load, or memory leaks?*
 - **`qa`**: *How testable is this? Does it require complex mocking, fragile integration tests, or nondeterministic fixtures?*
-- **`frontend` / `mobile`**: *What is the impact on bundle size, UI responsiveness, or offline usability?*
+- **`implementer` (`frontend-expert` / `mobile-expert`)**: *What is the impact on bundle size, UI responsiveness, or offline usability?*
 - **`tech-lead`**: *Does this introduce accidental complexity or tight coupling? What is the rollback cost?*
 
 *Empirical Probe (Optional):* For high-stakes architectural forks, run `node scripts/propose-probe-compose.mjs` (with `harness-surface.mjs` guard) to benchmark or prototype competing candidates before Round 3 synthesis.

@@ -312,7 +312,7 @@ Cross-tenant data leaks are the #1 vulnerability in SaaS platforms.
 
 ## LLM & AI Application Security (OWASP Top 10 for LLMs)
 
-When developing AI pipelines, LangGraph workflows, and tool integrations (owned by `python` agent):
+When developing AI pipelines, LangGraph workflows, and tool integrations (owned by `implementer-pro` with `ai-engineer-expert`):
 
 - **Prompt Injection Defense:** Untrusted user input must never be interpolated directly into system prompts. Treat all external content (scraped data, user inputs, file contents) as untrusted user role text.
 - **Tool Least-Privilege:** Agent tools must only have the minimum required scopes. Destructive actions (data deletion, financial transactions, mass emails) require human-in-the-loop confirmation.

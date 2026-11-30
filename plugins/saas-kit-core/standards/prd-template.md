@@ -1,7 +1,7 @@
 # PRD: [Feature Name]
 
 > **Status**: Draft | In Review | Approved | Deprecated
-> **Author**: PM Agent
+> **Author**: Tech Lead (`tech-lead`)
 > **Created**: YYYY-MM-DD
 > **Version**: 1.0.0
 > **Stakeholders**: [List key stakeholders]

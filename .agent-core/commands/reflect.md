@@ -8,7 +8,7 @@ Distills verified root causes, architectural insights, and debugging lessons fro
 ## Execution Protocol
 
 1. **Gather Evidence**: Review what failed, what fixed it, and the exact verification command/output that proved the fix worked (PStack Evidence Honesty — never store unverified guesses).
-2. **Classify Domain**: Identify the owning domain (`frontend`, `nestjs`, `rust`, `mobile`, `swift-macos`, `python-ai`, `devops`, `qa`, `security`, or `general`).
+2. **Classify Domain**: Identify the owning domain (`web-frontend`, `nestjs-backend`, `python-ai`, `go-backend`, `rust-systems`, `mobile-native`, `swift-macos`, `devops-infra`, or `document-office`).
 3. **Record Structured Experience**:
    - Store `(cue, lesson, evidence)` via `experience-library.mjs` into `.agent-memory/experiences/<domain>/` (which automatically rejects secrets and requires concrete evidence).
    - Store high-value cross-session lessons via `icm store -t errors-resolved` or `icm store -t decisions-<project>`.

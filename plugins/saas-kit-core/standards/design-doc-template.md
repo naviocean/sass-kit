@@ -1,7 +1,7 @@
 # Design Doc: [Feature Name]
 
 > **Status**: Draft | In Review | Approved | Implemented
-> **Author**: Tech Lead Agent (+ Designer Agent for UI)
+> **Author**: Tech Lead (`tech-lead`) + Designer (`implementer` + `designer-expert`) for UI
 > **Created**: YYYY-MM-DD
 > **Version**: 1.0.0
 > **PRD**: [Link to PRD](../prds/XXX-feature-name.md)

@@ -1,22 +1,22 @@
 # /design
 
-Create UI Kit and UX flow for an approved spec. Use after PM spec exists, before Frontend implementation. Do NOT use for: full planning (`/plan` — Designer is part of it), implementation (`/build`), design tweaks after ship (just dispatch Designer with `quick`).
+Create UI Kit and UX flow for an approved spec. Use after PRD spec exists, before Frontend implementation. Do NOT use for: full planning (`/plan` — `designer-expert` pass is part of it), implementation (`/build`), or design tweaks after ship (just dispatch `implementer` with `designer-expert`).
 
 **HARD-GATE:** Requires approved PRD in `docs/prds/`. If missing, return: "Run `/plan` first to produce a PRD."
 
-## Execution Mode: Single Subagent (Designer)
+## Execution Mode: Single Subagent (`implementer` + `designer-expert`)
 
-Designer works alone — full context, no coordination overhead.
+`implementer` (`designer-expert`) works alone — full context, no coordination overhead.
 
 ## Agent Flow
 
 ```
-Designer
+implementer (designer-expert)
 ```
 
 ## Steps
 
-### 1. Designer — UX Flow Mapping
+### 1. Designer (`implementer` + `designer-expert`) — UX Flow Mapping
 
 Map user journeys from the spec:
 - Entry → Action → Feedback → Next Action → Outcome
@@ -26,7 +26,7 @@ Map user journeys from the spec:
 
 **Why flow before screens?** Starting with screen design without flow = disconnected screens that don't match user mental model. Flow first = coherent UX.
 
-### 2. Designer — UI Kit Creation
+### 2. Designer (`implementer` + `designer-expert`) — UI Kit Creation
 
 Create reusable components based on Shadcn + Tailwind:
 
@@ -48,16 +48,16 @@ Create reusable components based on Shadcn + Tailwind:
 
 **Why Shadcn + Tailwind?** Shadcn gives accessible primitives (Radix-based). Tailwind 4 maps tokens to utilities. Together = fast, consistent, accessible.
 
-### 3. Designer — Prototyping (Optional)
+### 3. Designer (`implementer` + `designer-expert`) — Prototyping (Optional)
 
 For complex flows, use Stitch or Pencil:
 
 - **Stitch (Google AI)**: text → UI, Figma export, DESIGN.md export
 - **Pencil.dev**: IDE-native .pen files, bidirectional sync, code generation
 
-### 4. Handoff to Frontend
+### 4. Handoff to `implementer` (`frontend-expert`)
 
-Deliverables for Frontend agent (output to `docs/designs/{feature}-design.md`):
+Deliverables for `implementer` (`frontend-expert`) (output to `docs/designs/{feature}-design.md`):
 1. User flow diagrams
 2. Screen inventory with component list
 3. Design tokens (CSS variables or Tailwind config)
@@ -65,7 +65,7 @@ Deliverables for Frontend agent (output to `docs/designs/{feature}-design.md`):
 5. Responsive breakpoints
 6. Accessibility requirements (ARIA, keyboard nav)
 
-**Why explicit accessibility section?** Accessibility added at the end is expensive. Documenting it in design = Frontend implements it from day 1.
+**Why explicit accessibility section?** Accessibility added at the end is expensive. Documenting it in design = Frontend implementation covers it from day 1.
 
 ## Output
 
@@ -75,7 +75,7 @@ After `/design`:
 3. ✅ Design tokens configured
 4. ✅ `docs/designs/{feature}-design.md` produced
 
-**Next:** Run `/build` to start implementation. Frontend reads from `docs/designs/`.
+**Next:** Run `/build` to start implementation. Frontend workers (`implementer` + `frontend-expert`) read from `docs/designs/`.
 
 ## Document Standards
 

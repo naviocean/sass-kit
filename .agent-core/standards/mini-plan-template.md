@@ -1,7 +1,7 @@
 # Mini-Plan: [Task / Feature Name]
 
 > **Scale**: Size M (Medium — Single Component, API Endpoint, or Isolated Refactor)
-> **Author**: Tech Lead / PM Agent
+> **Author**: Tech Lead (`tech-lead`)
 > **Date**: YYYY-MM-DD
 > **Status**: Approved
 

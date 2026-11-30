@@ -72,18 +72,19 @@ These are **automatic review failures**. No exceptions, no "but it's a small cas
 
 | Anti-Pattern | Why Blocked | Correct Alternative |
 |---|---|---|
-| Frontend agent editing `apps/api/` | Breaks domain ownership; nestjs can't review | Escalate to Tech Lead; nestjs does the edit |
-| NestJS agent editing `apps/web/` | Same | Same |
-| Mobile agent editing `apps/web/` or `apps/api/` | Breaks domain ownership | Escalate to Tech Lead; frontend/nestjs edits |
-| Frontend editing `apps/mobile/` | Breaks native boundary; mobile has distinct UI primitives | Escalate to Tech Lead; mobile edits |
-| Rustacean editing standalone web frontend | Breaks domain ownership | Escalate to Tech Lead; frontend edits |
-| AI Engineer editing general REST APIs | Breaks domain ownership; API agent must review | Escalate to Tech Lead; python-backend / nestjs edits |
-| Python Backend editing LangGraph cognitive graphs | Breaks domain ownership; AI engineer must review | Escalate to Tech Lead; ai-engineer edits |
-| Document Specialist editing `apps/web/` UI or `apps/api/` HTTP routes/DB | Breaks domain ownership; export logic must decouple via typed service contract | Escalate to Tech Lead; document-specialist owns doc pipeline, frontend/nestjs own routes/UI |
-| Feature agent writing custom raw OOXML/PDF/TeX builders duplicating doc pipelines | Creates broken XML, unescaped TeX, memory leaks, or LibreOffice runtime assumptions | Delegate PDF/DOCX/XLSX/PPTX/LaTeX automation to `document-specialist` |
-| DevOps editing business logic in `apps/` | DevOps owns infra/CI/CD, not business logic | Escalate to Tech Lead; feature agent edits |
-| Designer writing production logic | Design owns spec, not code | Designer → handoff → Frontend implements |
-| QA skipping test review on a "trivial" PR | Trivial PRs have 30% of bugs | Always run affected tests |
+| `web-frontend` worker (`frontend-expert`) editing `apps/api/` | Breaks domain ownership; `nestjs-expert` can't review | Escalate to Tech Lead (`tech-lead`); `implementer` (`nestjs-expert`) does the edit |
+| `nestjs-backend` worker (`nestjs-expert`) editing `apps/web/` | Same | Same |
+| `go-backend` worker (`golang-expert`) editing `apps/web/` or `apps/api/` | Breaks domain ownership; Go owns `cmd/`, `internal/` | Escalate to Tech Lead (`tech-lead`); `frontend-expert` / `nestjs-expert` edits |
+| `mobile-native` worker (`mobile-expert`) editing `apps/web/` or `apps/api/` | Breaks domain ownership | Escalate to Tech Lead (`tech-lead`); `frontend-expert` / `nestjs-expert` edits |
+| `web-frontend` worker (`frontend-expert`) editing `apps/mobile/` | Breaks native boundary; mobile has distinct UI primitives | Escalate to Tech Lead (`tech-lead`); `implementer` (`mobile-expert`) edits |
+| `rust-systems` worker (`rustacean-expert`) editing standalone web frontend | Breaks domain ownership | Escalate to Tech Lead (`tech-lead`); `implementer` (`frontend-expert`) edits |
+| `ai-engineer-expert` worker editing general REST APIs | Breaks domain ownership; backend API specialist must review | Escalate to Tech Lead (`tech-lead`); `python-backend-expert` / `nestjs-expert` edits |
+| `python-backend-expert` worker editing LangGraph cognitive graphs | Breaks domain ownership; AI engineer specialist must review | Escalate to Tech Lead (`tech-lead`); `implementer-pro` (`ai-engineer-expert`) edits |
+| `document-specialist-expert` worker editing `apps/web/` UI or `apps/api/` HTTP routes/DB | Breaks domain ownership; export logic must decouple via typed service contract | Escalate to Tech Lead (`tech-lead`); `document-specialist-expert` owns doc pipeline, web/API workers own routes/UI |
+| Feature worker writing custom raw OOXML/PDF/TeX builders duplicating doc pipelines | Creates broken XML, unescaped TeX, memory leaks, or LibreOffice runtime assumptions | Delegate PDF/DOCX/XLSX/PPTX/LaTeX automation to `implementer` (`document-specialist-expert`) |
+| `devops-expert` worker editing business logic in `apps/` | DevOps owns infra/CI/CD, not business logic | Escalate to Tech Lead (`tech-lead`); feature domain worker edits |
+| `designer-expert` pass writing production logic | Design owns spec, not code | `designer-expert` → handoff → `implementer` (`frontend-expert`) implements |
+| `qa` skipping test review on a "trivial" PR | Trivial PRs have 30% of bugs | Always run affected tests |
 
 ---
 
@@ -356,7 +357,7 @@ We enforce a **Multi-Tier Defense Architecture** inspired by the latest ECC (Eve
 
 ### Permission Audits
 
-When reviewing a PR that changes `.agent-core/agents/*.md`:
+When reviewing a PR that changes `.agent-core/templates/role-agent.template.md`, `.agent-core/roster.json`, or `plugins/saas-kit-core/agents/*.md`:
 
 - Reject `allowedTools: ["*"]` — too broad
 - Reject new `Bash()` patterns that allow destructive commands
